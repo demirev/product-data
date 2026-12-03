@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorer design study</title>
+<style>
+:root { color-scheme: light dark; --bg: #f4f4f4; --fg: #161616; --mute: #5c5c5c; --card: #fff; --line: #d6d6d6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #ececec; --mute: #a0a0a0; --card: #1d1d1d; --line: #333; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1320px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+p { margin: 0 0 24px; color: var(--mute); max-width: 75ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+article { background: var(--card); border: 1px solid var(--line); padding: 14px; }
+h2 { margin: 0; font-size: 17px; }
+article p { margin: 4px 0 10px; font-size: 14px; }
+img { display: block; width: 100%; border: 1px solid var(--line); margin-top: 8px; }
+.links { display: flex; gap: 14px; font-size: 14px; flex-wrap: wrap; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Product Release Explorer: design study</h1>
+	<p>Three restyles of the same Overview and Products screens, built from a sample of the live API. Each page has a light/dark toggle in the corner; the write-up is in README.md.</p>
+	<div class="grid">
+		<article>
+			<h2>Current</h2>
+			<p>The app as it runs now, for reference.</p>
+			<img src="screens/current-overview.png" alt="Current overview">
+			<img src="screens/current-products.png" alt="Current products">
+		</article>
+		<article>
+			<h2>A · Wire</h2>
+			<p>Newswire and broadsheet: serif headlines, ruled columns, results as a feed of dated entries, oxblood accent.</p>
+			<div class="links"><a href="a-wire.html#overview">Overview</a><a href="a-wire.html#products">Products</a><a href="a-wire.html?theme=dark#products">Dark</a></div>
+			<img src="screens/a-wire-overview-light.png" alt="Wire overview">
+			<img src="screens/a-wire-products-light.png" alt="Wire products">
+		</article>
+		<article>
+			<h2>B · Workbench</h2>
+			<p>Research instrument: dark tab bar, IBM Plex Sans with Plex Mono for every number and date, compact cards, teal accent.</p>
+			<div class="links"><a href="b-workbench.html#overview">Overview</a><a href="b-workbench.html#products">Products</a><a href="b-workbench.html?theme=dark#products">Dark</a></div>
+			<img src="screens/b-workbench-overview-light.png" alt="Workbench overview">
+			<img src="screens/b-workbench-products-light.png" alt="Workbench products">
+		</article>
+		<article>
+			<h2>C · Index</h2>
+			<p>Swiss catalogue: condensed grotesk, heavy black rules, numbered sections, white page, orange accent.</p>
+			<div class="links"><a href="c-index.html#overview">Overview</a><a href="c-index.html#products">Products</a><a href="c-index.html?theme=dark#products">Dark</a></div>
+			<img src="screens/c-index-overview-light.png" alt="Index overview">
+			<img src="screens/c-index-products-light.png" alt="Index products">
+		</article>
+	</div>
+</main>
+</body>
+</html>

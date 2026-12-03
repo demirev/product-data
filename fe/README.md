@@ -5,16 +5,19 @@ press releases the served `launch` model called relevant — joined to the
 companies that sent them. A Vue 3 SPA in this directory, a FastAPI JSON API in
 [`py/api/`](../py/api), both served by one container on port 8080.
 
-Four tabs:
+Six tabs:
 
 | tab | answers |
 |---|---|
 | **Overview** | what is in this database — counts, coverage, releases over time, category and sender mix, and the model runs behind all of it |
 | **Products** | one card per product release, filterable and exportable |
 | **Companies** | one card per sender that has at least one product release, same mechanics |
+| **Map** | where the senders of a filtered set of releases are, as counts per city or as each city's share of its own releases |
+| **Needs** | the need statements extracted from releases, laid out by meaning and grouped into named clusters, with the filtered set in colour |
 | **Blacklist** | senders left out of the other tabs; shown only with [`EXPLORER_LABELER`](#marking-false-positives) set |
 
-Nothing here loads a model or re-implements pipeline logic. It reads what the
+Nothing here loads a model or re-implements pipeline logic, beyond matching the
+[technology-wave terms](#technology-waves) of `analysis/03-tech-waves`. It reads what the
 classifiers and the company rollup already wrote, and it writes to two pipeline
 collections, `labels` and `sender_blacklist`, only when
 [marking false positives](#marking-false-positives) is switched on. See the root [`README.md`](../README.md) for how any of that got
@@ -63,9 +66,11 @@ ownership is unambiguous:
 
 | collection | one document per | notes |
 |---|---|---|
-| `fe_releases` | product release | title, summary, dateline, tickers, launch confidence, `is_ai`, plus the `company_*` fields the Products filters sort and filter on |
+| `fe_releases` | product release | title, summary, dateline, tickers, launch confidence, `is_ai`, the sender's `place`, the release's `waves`, its extracted `need`, plus the `company_*` fields the Products filters sort and filter on |
 | `fe_companies` | company with ≥ 1 product release | the whole `companies` document plus `n_product_releases`, `n_ai_releases`, first/last product release, and a category mix |
 | `fe_meta` | — | the served runs and their metrics, the build stamp, and the facet values the filter panels need |
+| `fe_waves` | tagged article | the wave tags of one article under one version of the term lists |
+| `fe_need_map` | — | the need map: positions, releases and clusters of the need statements, as packed arrays |
 
 **They are a cache.** Derived entirely from `predictions`, `articles`,
 `companies` and `model_runs`; safe to drop at any moment; rebuilt by the next
@@ -123,6 +128,73 @@ prediction that flipped from positive to negative *under the same version*
 leaves a stale release behind until the next full rebuild. Re-scoring under one
 version is not something the pipeline does — a retrain gets a new version, which
 forces a full rebuild — so this only matters if you rewrite predictions by hand.
+
+### Places
+
+Each release carries its sender's city as `place: {id, lon, lat, label}`, `id`
+being the GeoNames id, or `null` for a sender with no known city. The places
+come from `company_geo`, one document per sender, which
+[`py/api/import_geo.py`](../py/api/import_geo.py) loads from
+`analysis/04-wave-map/geo.csv`; see `geocode.py` there for how a sender is
+placed. To place new senders, rerun `geocode.py`, then load and rebuild:
+
+```bash
+PYTHONPATH=py venv/bin/python py/api/import_geo.py
+PYTHONPATH=py venv/bin/python py/api/readmodel.py --force
+```
+
+`company_geo` is an input, not part of the cache: dropping it unplaces every
+release at the next full rebuild. Only senders in the 03-tech-waves exports that
+`geocode.py` read are placed, so senders that first appeared after that run
+have `place: null` until it is rerun.
+
+### Technology waves
+
+`waves` lists the series of
+[`analysis/03-tech-waves/wave_terms.py`](../analysis/03-tech-waves/wave_terms.py)
+whose terms match the release's headline and the first 1,001 characters of its
+body, by that file's `match()`, the matcher the analyses use. `english` is its
+language flag: a release it judges not English gets `waves: []`.
+
+Matching takes about 2 ms a release, so the tags are kept per article in
+`fe_waves` under a version, the hash of `wave_terms.py`. The release pipeline
+looks them up, and each refresh matches only the releases still without tags.
+Any edit to `wave_terms.py` changes the version, and the next refresh re-tags
+every release, which takes about 8 minutes for 2 × 10⁵ releases. The web image
+copies `wave_terms.py` to the same relative path, so it needs a rebuild to pick
+up an edit.
+
+### The need map
+
+A snapshot of `analysis/08-need-map`. There, each release's needs are extracted by
+a language model (`07-need-space/extract_batch.py`), each need statement is
+embedded (`embed.py`), the statements are laid out in two dimensions by t-SNE
+(`08-need-map/points.py`), and the statements are clustered at 8, 16, 32, 64 and
+128 clusters, each cluster named by Claude (`build.py`).
+[`py/api/import_needs.py`](../py/api/import_needs.py) loads `build.py`'s
+`data.json` and `points.py`'s `releases.parquet` into two input collections:
+
+- `need_releases`: per release, its row in the map and the extraction's
+  `product`, `users`, `what_it_is` and `needs`;
+- `need_map`: one document holding, per need statement, its position, its
+  release's row, its index in that release's needs and its cluster at each level,
+  as packed arrays (about 5 MB), plus each level's cluster names and label
+  positions and the snapshot's sources.
+
+The rebuild copies the release fields onto `fe_releases` as `need`, which the
+release cards show, and `need_map` onto `fe_need_map` when its `imported_at`
+changed. To refresh the snapshot, rerun the chain in `analysis/`, then:
+
+```bash
+PYTHONPATH=py venv/bin/python py/api/import_needs.py
+PYTHONPATH=py venv/bin/python py/api/readmodel.py --force
+```
+
+A new t-SNE run moves every point and a new clustering renames the clusters, so
+links to a picked cluster (`cluster=`) hold only within one snapshot. Releases
+published after the extraction are not on the map. Releases on the map that the
+explorer does not serve (deduplicated, blacklisted, or no longer a launch
+positive) are drawn gray whatever the filters.
 
 ### Normalization
 
@@ -248,6 +320,11 @@ parameters are ignored; invalid ones are a `400` with a `detail` string.
 | `GET /api/filters` | facet values, date bounds, the served runs, and `labeling` (whether `EXPLORER_LABELER` is set) |
 | `GET /api/releases` | filtered, sorted, paginated product releases |
 | `GET /api/releases.csv` | the same set as CSV |
+| `GET /api/map` | releases per place under the release filters, and per place under the baseline filters alone; see [the map](#the-map) |
+| `GET /api/needmap` | the need map snapshot, its arrays base64-encoded; `404` if none is imported |
+| `GET /api/needmap/match` | which need-map releases match the release filters: `{"mask", "n_releases"}`, the mask a base64 bitmask over map rows (bit `row % 8` of byte `row // 8`) |
+| `GET /api/needmap/releases/{row}` | the release at a map row, for the hover card; `404` if the explorer does not serve it |
+| `GET /api/needmap/clusters.csv` | the need map's cluster hierarchy as CSV; `404` if none is imported |
 | `GET /api/companies` | filtered, sorted, paginated companies |
 | `GET /api/companies.csv` | the same set as CSV |
 | `POST /api/refresh` | rebuild the read model |
@@ -264,6 +341,9 @@ the SPA shell.
 | parameter | values |
 |---|---|
 | `q` | full-text over title and summary |
+| `kw` | comma-separated keywords or phrases, at most 20; matches a release whose title or summary contains any of them as whole words, case-insensitively |
+| `wave` | technology-wave series key (`cloud`, `genai`, …), repeatable; matches a release tagged with any of them |
+| `place` | GeoNames id of the sender's city |
 | `from`, `to` | ISO date or datetime on `published_at`; a bare date as `to` means the whole of that day |
 | `category` | PRN category slug, repeatable |
 | `company` | company id (`/news/acme/`) |
@@ -294,11 +374,17 @@ a stable key.
 
 ### CSV export
 
-Both CSV endpoints take the identical filter set, ignore `page` and `per_page`,
+The release and company CSV endpoints take the identical filter set, ignore `page` and `per_page`,
 stream the full filtered set (capped at 50,000 rows) and set a
 `Content-Disposition` filename carrying the export date and the served `launch`
 version — `product-releases-2026-08-29-distilbert-finetuned-20260828161251.csv` —
 so a downloaded slice stays citable.
+
+`clusters.csv` takes no filters. It has one row per cluster at the finest level,
+a `cluster_K` column per level naming its ancestor among K clusters, and
+`n_need_statements`, the cluster's need statements across all releases. Rows are
+ordered branch by branch, larger clusters first. The levels nest, so the names
+in `need_k_cluster` join to the last `cluster_K` column.
 
 Empty values are empty cells. Booleans are `true`/`false`. Datetimes are
 ISO-8601 UTC. Quoting is `csv.writer`'s, so headlines and About text containing
@@ -307,12 +393,19 @@ commas, quotes and newlines round-trip.
 `releases.csv`:
 
 ```
-release_id, title, url, published_at, category, dateline_city, dateline_region,
-launch_confidence, is_ai, ai_confidence, launch_model_version, ai_model_version,
-company_id, company_name, company_domain, company_org_type, company_is_public,
-company_country, company_region, company_hq_city, company_ticker_exchange,
-company_ticker_symbol, summary
+release_id, product, what_it_is, full_text_url, published_at, dateline_city,
+dateline_region, launch_confidence, is_ai, ai_confidence, launch_model_version,
+ai_model_version, company_id, users, n_needs, need_1, need_1_cluster, need_2,
+need_2_cluster, need_3, need_3_cluster, needs_version
 ```
+
+`product`, `what_it_is`, `users` and `need_1`–`need_3` are the need extraction's
+fields (see `analysis/07-need-space/codebook.md`), most important need first.
+They are empty for a release outside the need map snapshot, and so is `n_needs`;
+`n_needs` is 0 when the extraction found no launch in the release. Each
+`need_k_cluster` is the need's cluster at the finest level of the hierarchy.
+`needs_version` is the extraction run and prompt version, as `run/prompt`.
+Company attributes join on `company_id` to `companies.csv`.
 
 `companies.csv`:
 
@@ -322,28 +415,55 @@ is_public_confidence, is_public_method, ticker_exchange, ticker_symbol, country,
 region, hq_city, founded_year, employees, revenue, revenue_unit, revenue_year,
 sic, sic_desc, legal_form, wikidata_id, cik, lei, ror_id, ein, parent_name,
 n_press_releases, n_product_releases, n_ai_releases, first_product_release,
-last_product_release, top_categories, about
+last_product_release, about
 ```
 
-`top_categories` is a `slug:count` list joined by `;`. `revenue` is meaningless
-without `revenue_unit` and `revenue_year` — Toyota reports in JPY — so the three
+`revenue` is meaningless without `revenue_unit` and `revenue_year` — Toyota reports in JPY — so the three
 travel together, in the CSV and on the card.
 
 ---
+
+### The map
+
+`GET /api/map` takes the release filters and answers
+
+```
+{"places": [[place id, lon, lat, label, n, base], ...], "n": ..., "n_unplaced": ...,
+ "base": ..., "base_unplaced": ...}
+```
+
+`n` counts matching releases. When a filter that picks a subset of releases is set
+(`q`, `kw`, `wave`, `category`, `org_type`, `company`, `is_public`, `ai`,
+`place`), `base` counts the releases under the baseline filters alone (`from`,
+`to`, `min_confidence`), restricted to English releases when `wave` is set;
+otherwise `base` and `base_unplaced` are `null`. The top-level counts include
+releases with no place; `places` lists every place with a matching or a baseline
+release. A query that runs longer than 10 s is a `400`.
+
+The Map tab draws each place as a circle. **Count** sizes it by matching
+releases. **Share of the city's releases** sizes it by the baseline count and
+colours it by `(n + 5) / (e + 5)`, where `e` is the baseline count times the
+overall share among placed releases: blue below the overall share, orange above,
+saturating at ¼× and 4×. The 5 shrinks small cities' shares towards the overall
+share. Places with no match are drawn only where `e ≥ 1`. Clicking a place
+opens the Products tab with the same filters and `place` set.
 
 ## The browser app
 
 ```
 src/
   main.js  App.vue  router.js  api.js  charts.js  styles.css
-  views/       OverviewView.vue  ProductsView.vue  CompaniesView.vue  BlacklistView.vue
+  views/       OverviewView.vue  ProductsView.vue  CompaniesView.vue  MapView.vue  NeedMapView.vue
+               BlacklistView.vue
   components/  ReleaseCard.vue  CompanyCard.vue  FilterPanel.vue  FilterChips.vue
                StatTile.vue  Badge.vue  Pagination.vue  TimeSeries.vue  BarChart.vue
   composables/ useQueryState.js  useFetch.js
 ```
 
 Vue 3 `<script setup>`, `vue-router` in history mode, `chart.js` via
-`vue-chartjs`, plain CSS. No state-management library, no component framework.
+`vue-chartjs`, `deck.gl` with Natural Earth outlines (`world-atlas`, `us-atlas`)
+for the two maps, plain CSS. The Map and Needs tabs' code is a separate chunk,
+loaded on the first visit to either. No state-management library, no component framework.
 
 **Filter state lives in the URL and nowhere else.** `useQueryState` derives the
 filters from `route.query`, so the query string *is* the API's parameter set:
@@ -363,6 +483,12 @@ a list of descriptors (`{kind, key, label, options}`) rather than its own panel.
 out-of-order response can never paint the previous filter's results under the
 current chips. Text inputs and the confidence slider commit on a 300 ms
 debounce, and with `router.replace`, so typing does not fill the history.
+
+**Type and colour.** IBM Plex Sans sets the text and IBM Plex Mono every number,
+date, tab and tag. Both are self-hosted from the `@fontsource` packages imported
+in `main.js`, so the app makes no third-party requests. The tokens at the top of
+`styles.css` define a light and a dark scheme (switched by
+`prefers-color-scheme`); the masthead bar is dark in both.
 
 **Charts** read their colors from the CSS custom properties in `styles.css`, so
 there is one palette rather than a light one and a dark one drifting apart. The

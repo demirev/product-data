@@ -25,9 +25,9 @@ const data = computed(() => ({
 		label: props.unit,
 		data: rows.value.map((row) => row.n),
 		backgroundColor: colors.value.series[0],
-		borderRadius: { topLeft: 0, bottomLeft: 0, topRight: 4, bottomRight: 4 },
+		borderRadius: { topLeft: 0, bottomLeft: 0, topRight: 1, bottomRight: 1 },
 		borderSkipped: false,
-		barThickness: 14,
+		barThickness: 10,
 	}],
 }))
 
@@ -36,12 +36,14 @@ const options = computed(() => ({
 	indexAxis: 'y',
 	interaction: { mode: 'nearest', intersect: true },
 	scales: {
-		x: axis(colors.value, { title: props.unit, grid: true, ticks: { precision: 0 } }),
-		y: axis(colors.value, { ticks: { crossAlign: 'far', autoSkip: false } }),
+		x: axis(colors.value, { title: props.unit, grid: true, ticks: { precision: 0, maxRotation: 0, autoSkipPadding: 12 } }),
+		y: axis(colors.value, {
+			ticks: { crossAlign: 'far', autoSkip: false, color: colors.value.ink, font: { family: colors.value.font, size: 12 } },
+		}),
 	},
 }))
 
-const height = computed(() => Math.max(160, rows.value.length * 30 + 60))
+const height = computed(() => Math.max(160, rows.value.length * 27 + 60))
 </script>
 
 <template>
@@ -77,18 +79,19 @@ const height = computed(() => Math.max(160, rows.value.length * 30 + 60))
 <style scoped>
 .chart {
 	margin: 0;
-	padding: var(--space-4) var(--space-5) var(--space-5);
+	padding: 14px var(--space-4);
 	min-width: 0;
 }
-.chart figcaption p { margin: var(--space-1) 0 0; }
-.chart__canvas { margin-top: var(--space-4); position: relative; }
+.chart figcaption p { margin: 2px 0 0; }
+.chart__canvas { margin-top: var(--space-3); position: relative; }
 .chart__skeleton { height: 100%; }
 .empty { display: grid; place-items: center; height: 100%; }
 
 .table { margin-top: var(--space-3); }
-.table summary { cursor: pointer; color: var(--ink-2); }
-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-top: var(--space-3); }
-th, td { text-align: left; padding: 5px var(--space-3); border-bottom: 1px solid var(--border); }
+.table summary { cursor: pointer; color: var(--ink-2); font-weight: 500; }
+table { width: calc(100% + 2 * var(--space-4)); margin: var(--space-3) calc(-1 * var(--space-4)) 0; border-collapse: collapse; font-size: var(--text-sm); }
+th, td { text-align: left; padding: 5px var(--space-4); border-bottom: 1px solid var(--grid); }
 td, thead th + th { text-align: right; }
-thead th { color: var(--ink-muted); font-weight: 600; }
+thead th { background: var(--surface-sunk); border-bottom-color: var(--border); }
+tbody th { font-weight: 400; }
 </style>

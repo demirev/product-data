@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Need Herding</title>
+<script src="https://unpkg.com/deck.gl@9.1.15/dist.min.js"></script>
+<style>
+:root {
+	color-scheme: light;
+	--surface: #fcfcfb;
+	--panel: rgba(252, 252, 251, 0.93);
+	--border: rgba(11, 11, 11, 0.12);
+	--text: #0b0b0b;
+	--text-2: #52514e;
+	--text-3: #7a7974;
+	--control: #f0efec;
+	--none: #b4b2aa;
+	--line: #eb6834;
+	--seq-0: #cde2fb;
+	--seq-1: #86b6ef;
+	--seq-2: #3987e5;
+	--seq-3: #1c5cab;
+	--seq-4: #0d366b;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+		--surface: #1a1a19;
+		--panel: rgba(26, 26, 25, 0.92);
+		--border: rgba(240, 239, 236, 0.14);
+		--text: #f0efec;
+		--text-2: #c3c2b7;
+		--text-3: #94938b;
+		--control: #2b2b29;
+		--none: #55544f;
+		--line: #d95926;
+		--seq-0: #104281;
+		--seq-1: #1c5cab;
+		--seq-2: #3987e5;
+		--seq-3: #86b6ef;
+		--seq-4: #cde2fb;
+	}
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--surface: #1a1a19;
+	--panel: rgba(26, 26, 25, 0.92);
+	--border: rgba(240, 239, 236, 0.14);
+	--text: #f0efec;
+	--text-2: #c3c2b7;
+	--text-3: #94938b;
+	--control: #2b2b29;
+	--none: #55544f;
+	--line: #d95926;
+	--seq-0: #104281;
+	--seq-1: #1c5cab;
+	--seq-2: #3987e5;
+	--seq-3: #86b6ef;
+	--seq-4: #cde2fb;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--surface); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; backdrop-filter: blur(6px); }
+#top { top: 16px; left: 16px; width: 340px; max-width: calc(100% - 32px); }
+h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#about { color: var(--text-2); font-size: 12px; margin: 0 0 8px; }
+.row { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--text-2); flex-wrap: wrap; }
+.row label { display: flex; gap: 6px; align-items: center; }
+select, button { font: inherit; color: var(--text); background: var(--control); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+.scale { font-size: 12px; color: var(--text-2); }
+.scale .bar { height: 8px; border-radius: 4px; margin-top: 4px; background: linear-gradient(90deg, var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4)); }
+.scale .ticks { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; margin-top: 2px; }
+#source { margin-top: 8px; font-size: 11px; color: var(--text-3); }
+#bottom { left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 14px; }
+#play { width: 68px; flex: none; }
+#when { width: 150px; flex: none; line-height: 1.25; }
+#date { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#readout { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#strip { flex: 1; min-width: 0; }
+#chart { display: block; width: calc(100% - 16px); height: 40px; margin: 0 8px; overflow: visible; cursor: pointer; }
+#chart path, #chart line { fill: none; vector-effect: non-scaling-stroke; }
+#chart .one { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 2 3; }
+#chart .index { stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+#chart .now { stroke: var(--text); stroke-width: 1; }
+#time { display: block; width: 100%; margin: 2px 0 0; accent-color: var(--text-2); }
+#years { position: relative; height: 14px; margin: 0 8px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+#years span { position: absolute; transform: translateX(-50%); }
+#card { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; max-width: 360px; font-size: 12px; line-height: 1.45; backdrop-filter: blur(6px); }
+#card b { font-weight: 600; }
+#card .muted { color: var(--text-2); }
+#card .k { color: var(--text-3); }
+#card ul { margin: 2px 0 4px; padding-left: 16px; }
+#card li.hl { font-weight: 600; }
+@media (max-width: 640px) {
+	#top { width: auto; right: 16px; padding: 10px 12px; }
+	#about, #source { display: none; }
+	#bottom { flex-wrap: wrap; gap: 8px 12px; }
+	#strip { flex-basis: 100%; }
+	#card { max-width: calc(100% - 32px); }
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top" class="panel">
+	<h1>Herding in need space</h1>
+	<p id="about"></p>
+	<div class="scale">
+		<span id="scalename"></span>
+		<div class="bar"></div>
+		<div class="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8+</span></div>
+	</div>
+	<div class="row">
+		<label>Fade <select id="half"><option value="30">fast</option><option value="60" selected>medium</option><option value="120">slow</option></select></label>
+		<label>Size <select id="size"><option>1.5</option><option selected>2.5</option><option>4</option></select></label>
+		<label><input type="checkbox" id="labels" checked>Labels</label>
+	</div>
+	<div id="source"></div>
+</div>
+<div id="bottom" class="panel">
+	<button id="play">Play</button>
+	<div id="when"><span id="date"></span><span id="readout"></span></div>
+	<div id="strip">
+		<svg id="chart" viewBox="0 0 1000 40" preserveAspectRatio="none" role="img" aria-label="Herding index by quarter"><line class="one" x1="0" x2="1000"/><path class="index"/><line class="now" y1="0" y2="40"/></svg>
+		<input id="time" type="range" min="0" step="1" aria-label="Date">
+		<div id="years"></div>
+	</div>
+	<label class="row" style="margin:0">Speed <select id="speed"><option value="30">1 month / s</option><option value="91" selected>1 quarter / s</option><option value="365">1 year / s</option></select></label>
+</div>
+<div id="card" hidden></div>
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const decode = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const XY = decode(D.xy, Float32Array), DAY = decode(D.day, Uint16Array), EX = decode(D.excess, Float32Array), NEAR = decode(D.near, Uint16Array), ROW = decode(D.row, Uint32Array);
+const LAST = DAY[DAY.length - 1], FIRST = Date.parse(D.first), CAP = 8;
+const dateOf = d => new Date(FIRST + d * 864e5);
+
+let t = 0, playing = false, speed = 91, half = 60, size = 2.5, labelsOn = true;
+let colors, backdrop = null, order = new Uint32Array(0), hovered = -1, vs = null, stamp = 0;
+
+function readColors() {
+	const css = getComputedStyle(document.documentElement);
+	const rgb = v => { const h = css.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+	colors = {none: rgb("--none"), text: rgb("--text"), surface: rgb("--surface"), seq: [1, 2, 3, 4].map(i => rgb(`--seq-${i}`))};
+	backdrop = new deck.ScatterplotLayer({
+		id: "all", data: {length: DAY.length, attributes: {getPosition: {value: XY, size: 2}}},
+		radiusUnits: "pixels", getRadius: 1, getFillColor: [...colors.none, 70],
+	});
+}
+
+// First launch dated on or after day d
+function bound(d) {
+	let lo = 0, hi = DAY.length;
+	while (lo < hi) { const mid = (lo + hi) >> 1; if (DAY[mid] < d) lo = mid + 1; else hi = mid; }
+	return lo;
+}
+
+function fit() {
+	let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+	for (let i = 0; i < XY.length; i += 2) { x0 = Math.min(x0, XY[i]); x1 = Math.max(x1, XY[i]); y0 = Math.min(y0, XY[i + 1]); y1 = Math.max(y1, XY[i + 1]); }
+	// Fit to the area above the time panel and, on wide screens, right of the top panel
+	const left = window.innerWidth > 900 ? $("top").offsetWidth + 32 : 0, bottom = $("bottom").offsetHeight + 32;
+	const scale = 0.94 * Math.min((window.innerWidth - left) / (x1 - x0), (window.innerHeight - bottom) / (y1 - y0));
+	vs = {target: [(x0 + x1) / 2 - left / 2 / scale, (y0 + y1) / 2 + bottom / 2 / scale, 0], zoom: Math.log2(scale), minZoom: -10, maxZoom: 20};
+	deckgl.setProps({initialViewState: vs});
+}
+
+function draw() {
+	// Launches of the last six half-lives, least excess first so that herds are drawn on top
+	const idx = [];
+	for (let i = bound(t - 6 * half), end = bound(Math.floor(t) + 1); i < end; i++) idx.push(i);
+	idx.sort((a, b) => (EX[a] || 0) - (EX[b] || 0));
+	order = Uint32Array.from(idx);
+	const pos = new Float32Array(2 * order.length), col = new Uint8Array(4 * order.length), rad = new Float32Array(order.length);
+	order.forEach((i, j) => {
+		const age = t - DAY[i], w = Math.max(0, Math.min(1, EX[i] / CAP)) || 0, x = w * 3, s = Math.min(2, Math.floor(x)), a = colors.seq[s], b = colors.seq[s + 1];
+		pos[2 * j] = XY[2 * i]; pos[2 * j + 1] = XY[2 * i + 1];
+		for (let c = 0; c < 3; c++) col[4 * j + c] = a[c] + (b[c] - a[c]) * (x - s);
+		col[4 * j + 3] = 2 ** (-age / half) * (150 + 100 * w);
+		// A launch is twice its size on its day and settles within weeks
+		rad[j] = size * (1 + 1.5 * w) * (1 + 2 ** (-age / 8));
+	});
+	const layers = [backdrop, new deck.ScatterplotLayer({
+		id: "flares",
+		data: {length: order.length, attributes: {getPosition: {value: pos, size: 2}, getFillColor: {value: col, size: 4}, getRadius: {value: rad, size: 1}}},
+		radiusUnits: "pixels", pickable: true, autoHighlight: true, highlightColor: [...colors.text, 255],
+	})];
+
+	let q = 0;
+	while (q + 1 < D.quarters.length && D.quarters[q + 1][0] <= t) q++;
+	if (labelsOn && vs) {
+		// Labels sit above their cluster's densest point, strongest first; one that would overlap a placed label is left out
+		const px = 2 ** vs.zoom, w = $("map").clientWidth, h = $("map").clientHeight, boxes = [], labels = [];
+		const ctx = (draw.ctx ??= document.createElement("canvas").getContext("2d"));
+		ctx.font = "600 12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+		for (const [c, ratio] of D.quarters[q][2]) {
+			const [name, cx, cy] = D.clusters[c], lines = [name[0].toUpperCase() + name.slice(1), `${ratio.toFixed(1)}× usual share`];
+			const bw = Math.max(...lines.map(s => ctx.measureText(s).width)) + 10, bh = 2 * 12 * 1.2 + 6;
+			const x = (cx - vs.target[0]) * px + w / 2, y = (cy - vs.target[1]) * px + h / 2 - 34, b = [x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2];
+			if (boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) continue;
+			boxes.push(b);
+			labels.push({text: lines.join("\n"), x: cx, y: cy});
+		}
+		layers.push(new deck.TextLayer({
+			id: "labels", data: labels, getPosition: d => [d.x, d.y], getText: d => d.text,
+			getPixelOffset: [0, -34], getSize: 12, fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif", fontWeight: 600, characterSet: "auto", lineHeight: 1.2,
+			getColor: [...colors.text, 255], background: true, getBackgroundColor: [...colors.surface, 215], backgroundPadding: [4, 2],
+			updateTriggers: {getColor: colors.text, getBackgroundColor: colors.surface},
+		}));
+	}
+	deckgl.setProps({layers});
+
+	$("time").value = Math.round(t);
+	$("date").textContent = dateOf(t).toLocaleDateString("en", {month: "long", year: "numeric", timeZone: "UTC"});
+	$("readout").textContent = Number.isNaN(D.quarters[q][1]) ? "No baseline yet" : `Herding index ${D.quarters[q][1].toFixed(2)}`;
+	const now = document.querySelector("#chart .now");
+	now.setAttribute("x1", 1000 * t / LAST);
+	now.setAttribute("x2", 1000 * t / LAST);
+}
+
+function setPlaying(on) {
+	playing = on;
+	if (on && t >= LAST) t = 0;
+	$("play").textContent = on ? "Pause" : "Play";
+}
+
+function tick(now) {
+	if (playing) {
+		t = Math.min(LAST, t + speed * Math.min(0.1, (now - stamp) / 1000));
+		if (t >= LAST) setPlaying(false);
+		draw();
+	}
+	stamp = now;
+	requestAnimationFrame(tick);
+}
+
+// Hover text of 08-need-map: hover/NNN.js calls HOVER(shard, records), each record [header, product, users, what_it_is, needs, date, sender, url]
+const H = {}, pending = {};
+window.HOVER = (s, recs) => { H[s] = recs; };
+const recordOf = r => H[Math.floor(r / D.shard)]?.[r % D.shard];
+
+function showCard(i, x, y) {
+	const card = $("card"), r = ROW[i], rec = recordOf(r), s = Math.floor(r / D.shard), file = `../08-need-map/hover/${String(s).padStart(3, "0")}.js`;
+	if (!rec) {
+		card.innerHTML = `<span class="muted">Loading ${file}…</span>`;
+		pending[s] ??= new Promise((ok, fail) => {
+			const el = document.createElement("script");
+			el.src = file;
+			el.onload = ok;
+			el.onerror = fail;
+			document.head.append(el);
+		});
+		pending[s].then(() => { if (hovered === i) showCard(i, x, y); },
+			() => { if (hovered === i) card.innerHTML = `<span class="muted">${file} not found</span>`; });
+	} else {
+		const [header, product, users, what, needs, date, sender] = rec;
+		card.innerHTML = `<b>${esc(header)}</b><div class="muted">${esc(date)} · ${esc(sender)}</div>`
+			+ `<div><span class="k">Product</span> ${esc(product)}</div><div><span class="k">Users</span> ${esc(users)}</div>`
+			+ `<div><span class="k">What it is</span> ${esc(what)}</div>`
+			+ `<div class="k">Needs</div><ul>${needs.map((n, j) => `<li${j ? "" : ' class="hl"'}>${esc(n)}</li>`).join("")}</ul>`
+			+ `<div class="muted">${NEAR[i]} close launches within ${D.window} days · ${Number.isNaN(EX[i]) ? "no earlier year to compare" : `${(NEAR[i] - EX[i]).toFixed(1)} expected`}</div>`;
+	}
+	card.hidden = false;
+	const w = card.offsetWidth, h = card.offsetHeight;
+	card.style.left = `${Math.max(8, Math.min(x + 14, window.innerWidth - w - 8))}px`;
+	card.style.top = `${Math.max(8, Math.min(y + 14, window.innerHeight - h - 8))}px`;
+}
+
+const deckgl = new deck.Deck({
+	parent: $("map"),
+	views: new deck.OrthographicView(),
+	controller: true,
+	getCursor: ({isHovering}) => isHovering ? "pointer" : "grab",
+	onViewStateChange: ({viewState}) => { vs = viewState; if (!playing) requestAnimationFrame(draw); },
+	onHover: ({index, layer, x, y}) => {
+		hovered = index >= 0 && layer?.id === "flares" ? order[index] : -1;
+		if (hovered < 0) $("card").hidden = true;
+		else showCard(hovered, x, y);
+	},
+	onClick: ({index, layer}) => {
+		const rec = index >= 0 && layer?.id === "flares" && recordOf(ROW[order[index]]);
+		if (rec && rec[7]) window.open(`https://www.prnewswire.com${rec[7]}`, "_blank", "noopener");
+	},
+});
+
+$("about").textContent = `Each point is a product launch, placed by the need it serves (t-SNE of the embedding of its first need statement). A launch appears on its date and fades. Labels name the need clusters with an unusually large share of the quarter's launches.`;
+$("scalename").textContent = `Close launches from other senders within ${D.window} days, above the number expected from the same season one to three years earlier`;
+$("source").textContent = `${D.n.toLocaleString()} launches · close: cosine distance at most ${D.radius} · ${D.level} need clusters · hover a bright point for the release, click to open it`;
+
+// Strip chart: the quarterly index at the middle of each quarter that has one
+const rated = D.quarters.filter(q => !Number.isNaN(q[1])), values = rated.map(q => q[1]), vmin = Math.min(...values), vmax = Math.max(...values), ypx = v => 38 - 36 * (v - vmin) / (vmax - vmin);
+document.querySelector("#chart .index").setAttribute("d", rated.map((q, j) => `${j ? "L" : "M"}${(1000 * (q[0] + 45) / LAST).toFixed(1)} ${ypx(q[1]).toFixed(1)}`).join(""));
+document.querySelector("#chart .one").setAttribute("y1", ypx(1));
+document.querySelector("#chart .one").setAttribute("y2", ypx(1));
+for (let y = dateOf(0).getUTCFullYear() + 1; y <= dateOf(LAST).getUTCFullYear(); y += $("strip").offsetWidth > 700 ? 1 : $("strip").offsetWidth > 350 ? 2 : 4)
+	$("years").insertAdjacentHTML("beforeend", `<span style="left:${100 * (Date.UTC(y, 0, 1) - FIRST) / 864e5 / LAST}%">${y}</span>`);
+$("chart").onpointerdown = $("chart").onpointermove = e => {
+	if (!e.buttons) return;
+	const box = $("chart").getBoundingClientRect();
+	t = LAST * Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+	draw();
+};
+
+$("time").max = LAST;
+$("time").oninput = e => { t = +e.target.value; draw(); };
+$("play").onclick = () => setPlaying(!playing);
+$("speed").onchange = e => { speed = +e.target.value; };
+$("half").onchange = e => { half = +e.target.value; draw(); };
+$("size").onchange = e => { size = +e.target.value; draw(); };
+$("labels").onchange = e => { labelsOn = e.target.checked; draw(); };
+addEventListener("keydown", e => { if (e.code === "Space" && !["BUTTON", "SELECT", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); setPlaying(!playing); } });
+addEventListener("resize", () => { fit(); draw(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(); });
+
+// flare.html#2020-04 opens paused at the end of that month
+const month = /^#(\d{4})-(\d{2})$/.exec(location.hash);
+if (month) t = Math.max(0, Math.min(LAST, (Date.UTC(+month[1], +month[2], 0) - FIRST) / 864e5));
+readColors();
+fit();
+draw();
+if (!month && !matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

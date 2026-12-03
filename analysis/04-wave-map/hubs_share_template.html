@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub Shares by Wave</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+:root {
+	color-scheme: light;
+	--surface: #fcfcfb;
+	--border: rgba(11, 11, 11, 0.12);
+	--text: #0b0b0b;
+	--text-2: #52514e;
+	--text-3: #7a7974;
+	--grid: #ebe9e3;
+	--ref: #c9c7bf;
+	--control: #f0efec;
+	--s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+		--surface: #1a1a19;
+		--border: rgba(240, 239, 236, 0.14);
+		--text: #f0efec;
+		--text-2: #c3c2b7;
+		--text-3: #94938b;
+		--grid: #2e2e2b;
+		--ref: #4a4945;
+		--control: #2b2b29;
+		--s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+	}
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--surface: #1a1a19;
+	--border: rgba(240, 239, 236, 0.14);
+	--text: #f0efec;
+	--text-2: #c3c2b7;
+	--text-3: #94938b;
+	--grid: #2e2e2b;
+	--ref: #4a4945;
+	--control: #2b2b29;
+	--s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+h2 { font-size: 16px; font-weight: 600; margin: 32px 0 4px; }
+p.note { color: var(--text-2); margin: 0 0 12px; max-width: 900px; }
+#controls { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 10px 0; border-bottom: 1px solid var(--border);
+	display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+	background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.chip .sw { width: 14px; height: 3px; border-radius: 2px; }
+.chip[aria-pressed="true"] { background: var(--control); border-color: var(--text-3); font-weight: 600; }
+.chip.dim { color: var(--text-3); }
+.chip.dim .sw { opacity: 0.3; }
+#clear { color: var(--text-2); }
+#clear[disabled] { opacity: 0.4; cursor: default; }
+.hint { color: var(--text-3); font-size: 12px; margin-left: 4px; }
+#avg { height: 460px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px 20px; }
+#grid h3 { font-size: 13px; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#grid h3 span { color: var(--text-3); font-weight: 400; }
+#grid .plot { height: 210px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Tech hubs' share of each technology wave's new companies</h1>
+<p class="note">A company enters a wave with its first product launch matching the wave's terms. A region's share is its new
+companies over all new companies of the wave in a bin. Time is the share of the wave's
+half-peak window elapsed: 0% is take-off, the first month the wave's share of product launches reaches half its peak, and 100% is the end of
+that window. Bins are tenths of the window and need 20+ new companies. Windows ending 2026-03 run to the end of the data.</p>
+<div id="controls"><span id="chips"></span><button class="chip" id="clear" disabled>Clear</button>
+<span class="hint">Click a region or a line to highlight it; click again to release.</span></div>
+
+<h2>The average wave</h2>
+<p class="note">Unweighted mean of the waves' shares, drawn where at least five of the 13 waves have a bin.</p>
+<div id="avg"></div>
+
+<h2>Each wave</h2>
+<p class="note">Half-peak window in brackets. All panels share the same axes.</p>
+<div id="grid"></div>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const regions = DATA.regions;
+const selected = new Set();
+const avgRows = DATA.avg.region.map((r, i) => ({ region: r, bin: DATA.avg.bin[i], share: DATA.avg.share[i], k: DATA.avg.waves[i] }));
+const perRows = DATA.per.region.map((r, i) => ({ region: r, series: DATA.per.series[i], bin: DATA.per.bin[i], share: DATA.per.share[i], k: DATA.per.n[i] }));
+const ymax = Math.min(1, Math.max(...DATA.per.share) * 1.05);
+
+const charts = [];
+function traces(rs, isAvg) {
+	return regions.map((r, i) => {
+		const pts = rs.filter(d => d.region === r).sort((a, b) => a.bin - b.bin);
+		return {
+			type: "scatter", mode: isAvg ? "lines+markers" : "lines", name: r, meta: i,
+			x: pts.map(d => d.bin), y: pts.map(d => d.share),
+			customdata: pts.map(d => [Math.round(d.bin * 100 - 5) + "%", Math.round(d.bin * 100 + 5) + "%", d.k]),
+			hovertemplate: `<b>${r}</b><br>%{customdata[0]} to %{customdata[1]} of the window<br>Share: %{y:.1%}<br>` +
+				(isAvg ? "Waves: %{customdata[2]}" : "New companies in bin: %{customdata[2]}") + "<extra></extra>",
+			line: { width: 2 }, marker: { size: 6 }
+		};
+	});
+}
+function layout(isAvg, cs) {
+	const axis = { gridcolor: cs.getPropertyValue("--grid").trim(), zeroline: false, linecolor: cs.getPropertyValue("--ref").trim(), tickfont: { color: cs.getPropertyValue("--text-2").trim(), size: isAvg ? 12 : 10 } };
+	return {
+		paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", showlegend: false, hovermode: "closest",
+		font: { family: "system-ui, sans-serif", color: cs.getPropertyValue("--text").trim() },
+		hoverlabel: { bgcolor: cs.getPropertyValue("--surface").trim(), bordercolor: cs.getPropertyValue("--border").trim(), font: { color: cs.getPropertyValue("--text").trim() } },
+		margin: isAvg ? { l: 60, r: 16, t: 8, b: 48 } : { l: 40, r: 8, t: 6, b: 26 },
+		xaxis: { ...axis, range: [-0.5, 1.5], tickformat: ".0%", dtick: isAvg ? 0.25 : 0.5,
+			title: isAvg ? { text: "Share of the half-peak window elapsed", font: { size: 12, color: cs.getPropertyValue("--text-2").trim() } } : undefined },
+		yaxis: { ...axis, range: [0, isAvg ? null : ymax], rangemode: "tozero", tickformat: ".0%",
+			title: isAvg ? { text: "Region's share of new companies", font: { size: 12, color: cs.getPropertyValue("--text-2").trim() } } : undefined },
+		shapes: [0, 1].map(x => ({ type: "line", x0: x, x1: x, yref: "paper", y0: 0, y1: 1, line: { color: cs.getPropertyValue("--ref").trim(), width: 1 } }))
+	};
+}
+function style(t, cs) {
+	const on = selected.size === 0 || selected.has(t.meta);
+	t.line.color = cs.getPropertyValue(`--s${t.meta + 1}`).trim();
+	t.marker.color = t.line.color;
+	t.opacity = on ? 1 : 0.12;
+	t.line.width = selected.size && on ? 3 : 2;
+	t.hoverinfo = on ? "all" : "skip";
+	return t;
+}
+function draw() {
+	const cs = getComputedStyle(document.documentElement);
+	for (const c of charts) {
+		// Highlighted traces drawn last, on top
+		const ts = c.traces.map(t => style(t, cs)).slice().sort((a, b) => selected.has(a.meta) - selected.has(b.meta));
+		Plotly.react(c.el, ts, layout(c.isAvg, cs), { displayModeBar: false, responsive: true });
+	}
+	document.querySelectorAll("#chips .chip").forEach((b, i) => {
+		b.setAttribute("aria-pressed", selected.has(i));
+		b.classList.toggle("dim", selected.size > 0 && !selected.has(i));
+		b.querySelector(".sw").style.background = cs.getPropertyValue(`--s${i + 1}`).trim();
+	});
+	document.getElementById("clear").disabled = selected.size === 0;
+}
+function toggle(i) {
+	selected.has(i) ? selected.delete(i) : selected.add(i);
+	draw();
+}
+
+const chips = document.getElementById("chips");
+regions.forEach((r, i) => {
+	const b = document.createElement("button");
+	b.className = "chip";
+	b.innerHTML = `<span class="sw"></span>${r}`;
+	b.onclick = () => toggle(i);
+	chips.appendChild(b);
+});
+document.getElementById("clear").onclick = () => { selected.clear(); draw(); };
+
+charts.push({ el: document.getElementById("avg"), isAvg: true, traces: traces(avgRows, true) });
+const grid = document.getElementById("grid");
+for (const w of DATA.waves) {
+	const cell = document.createElement("div");
+	cell.innerHTML = `<h3>${w.label} <span>(${w.from} to ${w.to})</span></h3><div class="plot"></div>`;
+	grid.appendChild(cell);
+	charts.push({ el: cell.querySelector(".plot"), isAvg: false, traces: traces(perRows.filter(d => d.series === w.key), false) });
+}
+draw();
+for (const c of charts) c.el.on("plotly_click", e => toggle(e.points[0].data.meta));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+</script>
+</body>
+</html>

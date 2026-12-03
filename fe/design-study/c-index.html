@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+/* Option C, Index. The :root blocks are a drop-in for the token section of
+   fe/src/styles.css; the rest restyles the existing components. */
+:root {
+	color-scheme: light;
+	--plane: #ffffff;
+	--surface: #ffffff;
+	--surface-sunk: #f3f3f1;
+	--ink: #111111;
+	--ink-2: #383838;
+	--ink-muted: #696969;
+	--grid: #e6e6e6;
+	--axis: #9a9a9a;
+	--rule: #111111;
+	--border: #dedede;
+	--border-strong: #a8a8a8;
+	--accent: #e0461a;
+	--accent-ink: #b8330c;
+	--ai: #4a47d8;
+	--on-ai: #ffffff;
+	--link: #111111;
+	--focus: #e0461a;
+	--series-1: #e0461a;
+	--series-2: #4a47d8;
+	--map-land: #ededeb;
+	--map-line: #d2d2cf;
+	--map-under: #4a47d8;
+	--map-even: #a3a3a3;
+	--map-over: #e0461a;
+
+	--font: "Archivo", system-ui, sans-serif;
+	--condensed: 72%;
+	--text-xs: 11.5px; --text-sm: 13.5px; --text-md: 15px;
+	--gap: 28px;
+	--swatch-radius: 0;
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--plane: #121212;
+	--surface: #121212;
+	--surface-sunk: #1d1d1d;
+	--ink: #f2f2f2;
+	--ink-2: #cfcfcf;
+	--ink-muted: #969696;
+	--grid: #2b2b2b;
+	--axis: #5c5c5c;
+	--rule: #f2f2f2;
+	--border: #2f2f2f;
+	--border-strong: #555555;
+	--accent: #f2643a;
+	--accent-ink: #f47f5c;
+	--ai: #8580f0;
+	--on-ai: #121212;
+	--link: #f2f2f2;
+	--focus: #f2643a;
+	--series-1: #f2643a;
+	--series-2: #8580f0;
+	--map-land: #222222;
+	--map-line: #3a3a3a;
+	--map-under: #8580f0;
+	--map-even: #6e6e6e;
+	--map-over: #f2643a;
+}
+
+h1, h2, h3, .tile__value, .card__title, .chips__count strong, .tabs a { font-stretch: var(--condensed); }
+a { text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+
+/* Masthead: big condensed title, numbered index bar under a heavy rule. */
+.masthead__inner { flex-direction: column; align-items: stretch; gap: 0; padding-top: 28px; }
+.brand { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px; padding-bottom: 14px; }
+.brand h1 { font-size: 46px; font-weight: 800; letter-spacing: -0.01em; line-height: 0.95; }
+.masthead__sub { max-width: 48ch; color: var(--ink-2); }
+.tabs { border-top: 2px solid var(--rule); gap: 0; }
+.tabs a { padding: 10px 0 12px; margin-right: 26px; margin-top: -2px; border-top: 4px solid transparent; color: var(--ink-muted); font-weight: 700; font-size: 17px; }
+.tabs a:hover { color: var(--ink); }
+.tabs a.router-link-active { color: var(--ink); border-top-color: var(--accent); }
+.tabs__n { display: inline; margin-right: 6px; font-size: 12px; font-weight: 600; color: var(--accent-ink); font-variant-numeric: tabular-nums; vertical-align: 2px; }
+main { padding-top: 12px; }
+
+.panel { border-top: 2px solid var(--rule); padding-top: 10px; }
+h2 { font-size: 21px; font-weight: 750; }
+.chart__caption { margin-top: 2px; }
+.field-label, .tile__label { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+
+.tiles .tile { padding-top: 10px; }
+.tile__value { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin: 6px 0 6px; }
+.tile:nth-child(3) .tile__value { font-size: 38px; line-height: 1.1; }
+
+.segmented { gap: 16px; }
+.segmented button { border: 0; background: none; padding: 2px 0; font-weight: 700; color: var(--ink-muted); border-bottom: 3px solid transparent; }
+.segmented .is-on { color: var(--ink); border-bottom-color: var(--accent); }
+.chart__line { stroke-width: 2; }
+.is-hover .plot__tip { border: 2px solid var(--rule); }
+.numbers summary, .card__needs summary { cursor: pointer; font-weight: 700; }
+
+.bars__track { height: 14px; }
+th, td { border-bottom: 1px solid var(--border); }
+thead th { border-bottom: 1px solid var(--rule); }
+tbody th a { font-weight: 600; }
+
+/* Products */
+.filters__head h2 { font-size: 21px; }
+.filters__field + .filters__field { border-top: 1px solid var(--border); }
+.filters__body > .filters__field:first-child { margin-top: 12px; }
+.check input { accent-color: var(--ink); }
+.slider { accent-color: var(--accent); }
+.input { border: 1px solid var(--border-strong); border-radius: 0; background: var(--surface); }
+.input:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+.button { border: 1.5px solid var(--ink); border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 700; font-size: var(--text-sm); }
+.button:hover { background: var(--ink); color: var(--surface); }
+.button--primary { background: var(--ink); color: var(--surface); }
+.button--primary:hover { background: var(--accent); border-color: var(--accent); color: #111; }
+.chip { border: 0; background: var(--surface-sunk); border-radius: 0; padding: 3px 8px; font-weight: 500; }
+.chip__key { font-weight: 700; }
+.chips__count strong { font-size: 24px; font-weight: 800; vertical-align: -2px; }
+.linkish { color: var(--ink); text-decoration-color: var(--accent); }
+
+.grid { gap: 36px 28px; }
+.card {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas:
+		"date    place  meter"
+		"title   title  title"
+		"company company company"
+		"summary summary summary"
+		"needs   needs  needs"
+		"tags    tags   tags"
+		"label   label  label";
+	grid-template-rows: auto auto auto auto 1fr auto auto;
+	column-gap: 10px;
+	border-top: 2px solid var(--rule);
+	padding-top: 8px;
+}
+.card__date { grid-area: date; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card__place { grid-area: place; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__title { grid-area: title; margin-top: 8px; font-size: 21px; font-weight: 750; line-height: 1.1; letter-spacing: -0.005em; }
+.card__title a { color: var(--ink); }
+.card__title a:hover { text-decoration-color: var(--accent); }
+.card__company { grid-area: company; margin-top: 6px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-strong); }
+.card__company:hover { text-decoration-color: var(--accent); }
+.card__summary { grid-area: summary; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.card__needs { grid-area: needs; margin-top: 8px; color: var(--ink-2); }
+.card__tags { grid-area: tags; margin-top: 14px; align-self: end; }
+.badge { padding: 2px 6px; background: var(--surface-sunk); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.badge--ai { background: var(--ai); color: var(--on-ai); }
+.meter { grid-area: meter; align-self: center; }
+.meter__track { height: 6px; width: 44px; background: var(--grid); }
+.meter__fill { background: var(--ink); }
+.meter__value { color: var(--ink); font-weight: 600; }
+.card__label { grid-area: label; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.card__label .input, .card__label .button { font-size: 12.5px; padding: 4px 8px; }
+
+.colophon { border-top: 2px solid var(--rule); padding-top: 10px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="sample.js"></script>
+<script src="mock.js"></script>
+</body>
+</html>

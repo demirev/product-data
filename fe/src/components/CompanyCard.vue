@@ -95,77 +95,80 @@ const expanded = ref(false)
 
 <template>
 	<article class="card panel">
-		<header class="card__head">
-			<h3>
-				<a :href="PRN + company._id" target="_blank" rel="noopener noreferrer">{{ company.name }}</a>
-			</h3>
-			<a v-if="company.domain" class="small card__domain"
-				:href="`https://${company.domain}`" target="_blank" rel="noopener noreferrer">
-				{{ company.domain }}
-			</a>
-		</header>
-
-		<div class="card__badges">
-			<Badge :tone="status.tone"
-				:title="[company.is_public_method && `method: ${company.is_public_method}`,
-					company.is_public_confidence && `confidence: ${company.is_public_confidence}`]
-					.filter(Boolean).join(' · ') || undefined">
-				{{ status.label }}
-			</Badge>
-			<Badge v-if="company.ticker" tone="yes">
-				{{ company.ticker.exchange }}:{{ company.ticker.symbol }}
-			</Badge>
-			<Badge v-if="company.org_type">{{ humanize(company.org_type) }}</Badge>
+		<div class="card__strip">
+			<span class="card__span">
+				{{ formatDate(company.first_product_release, DATE) }} –
+				{{ formatDate(company.last_product_release, DATE) }}
+			</span>
+			<span v-if="location" class="card__location" :title="location">{{ location }}</span>
 		</div>
-		<!-- The evidence, verbatim: `is_public_method` names the rule that
-		     decided it, and humanizing "gleif_no_isin" into prose only makes it
-		     look like broken English. -->
-		<p v-if="company.is_public_method" class="small muted card__method">
-			decided by <code>{{ company.is_public_method }}</code><template
-				v-if="company.is_public_confidence">, {{ company.is_public_confidence }} confidence</template>
-		</p>
 
-		<p v-if="location" class="small muted card__location">{{ location }}</p>
+		<div class="card__body">
+			<header class="card__head">
+				<h3>
+					<a :href="PRN + company._id" target="_blank" rel="noopener noreferrer">{{ company.name }}</a>
+				</h3>
+				<a v-if="company.domain" class="small card__domain"
+					:href="`https://${company.domain}`" target="_blank" rel="noopener noreferrer">
+					{{ company.domain }}
+				</a>
+			</header>
 
-		<dl class="counts">
-			<div class="counts__primary">
-				<dt>Product releases</dt>
-				<dd class="tabular">{{ formatNumber(company.n_product_releases) }}</dd>
+			<div class="card__badges">
+				<Badge :tone="status.tone"
+					:title="[company.is_public_method && `method: ${company.is_public_method}`,
+						company.is_public_confidence && `confidence: ${company.is_public_confidence}`]
+						.filter(Boolean).join(' · ') || undefined">
+					{{ status.label }}
+				</Badge>
+				<Badge v-if="company.ticker" tone="yes">
+					{{ company.ticker.exchange }}:{{ company.ticker.symbol }}
+				</Badge>
+				<Badge v-if="company.org_type">{{ humanize(company.org_type) }}</Badge>
 			</div>
-			<div>
-				<dt>Press releases</dt>
-				<dd class="tabular">{{ formatNumber(company.n_releases) }}</dd>
-			</div>
-			<div v-if="hasAi">
-				<dt>Shipping AI</dt>
-				<dd class="tabular">{{ formatNumber(company.n_ai_releases) }}</dd>
-			</div>
-		</dl>
+			<!-- The evidence, verbatim: `is_public_method` names the rule that
+			     decided it, and humanizing "gleif_no_isin" into prose only makes it
+			     look like broken English. -->
+			<p v-if="company.is_public_method" class="small muted card__method">
+				decided by <code>{{ company.is_public_method }}</code><template
+					v-if="company.is_public_confidence">, {{ company.is_public_confidence }} confidence</template>
+			</p>
 
-		<p class="small muted card__span">
-			{{ formatDate(company.first_product_release, DATE) }} –
-			{{ formatDate(company.last_product_release, DATE) }}
-		</p>
+			<dl class="counts">
+				<div class="counts__primary">
+					<dt>Product releases</dt>
+					<dd class="tabular">{{ formatNumber(company.n_product_releases) }}</dd>
+				</div>
+				<div>
+					<dt>Press releases</dt>
+					<dd class="tabular">{{ formatNumber(company.n_releases) }}</dd>
+				</div>
+				<div v-if="hasAi">
+					<dt>Shipping AI</dt>
+					<dd class="tabular">{{ formatNumber(company.n_ai_releases) }}</dd>
+				</div>
+			</dl>
 
-		<ul v-if="categories.length" class="mix">
-			<li v-for="[slug, n] in categories" :key="slug">
-				<Badge>{{ humanize(slug) }} <span class="tabular muted">{{ n }}</span></Badge>
-			</li>
-		</ul>
+			<ul v-if="categories.length" class="mix">
+				<li v-for="[slug, n] in categories" :key="slug">
+					<Badge>{{ humanize(slug) }} <span class="muted">{{ n }}</span></Badge>
+				</li>
+			</ul>
 
-		<dl v-if="facts.length" class="facts small">
-			<template v-for="fact in facts" :key="fact.label">
-				<dt>{{ fact.label }}</dt>
-				<dd>{{ fact.value }}</dd>
-			</template>
-		</dl>
+			<dl v-if="facts.length" class="facts small">
+				<template v-for="fact in facts" :key="fact.label">
+					<dt>{{ fact.label }}</dt>
+					<dd>{{ fact.value }}</dd>
+				</template>
+			</dl>
 
-		<p v-if="company.about?.text" class="about small">
-			<span :class="{ 'about--clamped': !expanded }">{{ company.about.text }}</span>
-			<button class="linkish" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
-				{{ expanded ? 'Show less' : 'Show more' }}
-			</button>
-		</p>
+			<p v-if="company.about?.text" class="about small">
+				<span :class="{ 'about--clamped': !expanded }">{{ company.about.text }}</span>
+				<button class="linkish" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
+					{{ expanded ? 'Show less' : 'Show more' }}
+				</button>
+			</p>
+		</div>
 
 		<footer class="card__foot">
 			<RouterLink class="button" :to="{ path: '/products', query: { company: company._id } }">
@@ -187,33 +190,64 @@ const expanded = ref(false)
 .card {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-3);
-	padding: var(--space-4) var(--space-5) var(--space-5);
+	min-width: 0;
+	overflow: hidden;
 }
-.card > * { margin: 0; }
+.card:hover { border-color: var(--border-strong); }
 
-.card__head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; justify-content: space-between; }
+.card__strip {
+	display: flex;
+	gap: var(--space-3);
+	justify-content: space-between;
+	padding: 6px 14px;
+	border-bottom: 1px solid var(--border);
+	background: var(--surface-sunk);
+	font-family: var(--mono);
+	font-size: var(--text-xs);
+	white-space: nowrap;
+}
+.card__span { color: var(--ink-2); }
+.card__location { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; }
+.card__location::before { content: "· "; }
+
+.card__body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	flex: 1;
+	padding: var(--space-3) 14px 14px;
+}
+.card__body > * { margin: 0; }
+
+.card__head { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); align-items: baseline; justify-content: space-between; }
+.card__head h3 { font-size: 15px; line-height: 1.3; }
 .card__head h3 a { color: var(--ink); text-decoration: none; }
-.card__head h3 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
-.card__domain { word-break: break-all; }
+.card__head h3 a:hover { text-decoration: underline; }
+.card__domain { font-family: var(--mono); font-size: 12px; word-break: break-all; }
 
-.card__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.card__method, .card__location, .card__span { margin-top: calc(-1 * var(--space-2)); }
-.card__method code { font-size: var(--text-xs); }
+.card__badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.card__method { margin-top: -4px; font-size: 12px; }
 
 .counts {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-5);
-	padding: var(--space-3) 0;
-	border-top: 1px solid var(--border);
-	border-bottom: 1px solid var(--border);
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+	gap: var(--space-3);
+	padding: var(--space-2) 0;
+	border-top: 1px dashed var(--border);
+	border-bottom: 1px dashed var(--border);
 }
-.counts dt { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.counts dt {
+	font-family: var(--mono);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+.counts > div { display: flex; flex-direction: column; justify-content: space-between; }
 .counts dd { margin: 2px 0 0; font-size: var(--text-md); }
-.counts__primary dd { font-size: var(--text-lg); font-weight: 600; }
+.counts__primary dd { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; }
 
-.mix { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mix { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 
 .facts {
 	display: grid;
@@ -223,34 +257,27 @@ const expanded = ref(false)
 .facts dt { color: var(--ink-muted); }
 .facts dd { margin: 0; }
 
+.about { color: var(--ink-2); }
 .about--clamped {
 	display: -webkit-box;
 	-webkit-line-clamp: 3;
 	line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	color: var(--ink-2);
+	overflow-wrap: anywhere;
 }
-.linkish {
-	display: block;
-	margin-top: var(--space-1);
-	border: 0;
-	background: none;
-	padding: 0;
-	color: var(--accent);
-	font-size: var(--text-sm);
-	text-decoration: underline;
-	cursor: pointer;
-}
+.about .linkish { display: block; margin-top: var(--space-1); }
 
 .card__foot {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--space-3);
+	gap: var(--space-2) var(--space-3);
 	align-items: center;
 	justify-content: space-between;
-	margin-top: auto;
-	padding-top: var(--space-2);
+	padding: var(--space-2) 14px;
+	border-top: 1px solid var(--border);
+	background: var(--surface-sunk);
 }
-.ids { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.card__foot .button { font-size: 12px; padding: 3px 8px; }
+.ids { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: 12px; }
 </style>

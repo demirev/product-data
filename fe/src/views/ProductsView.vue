@@ -18,9 +18,9 @@ const SORTS = [
 ]
 
 const state = useQueryState({
-	q: 'one', from: 'one', to: 'one', company: 'one', ai: 'one',
-	min_confidence: 'one', is_public: 'one', sort: 'one', page: 'one',
-	category: 'list', org_type: 'list',
+	q: 'one', kw: 'one', from: 'one', to: 'one', company: 'one', ai: 'one',
+	min_confidence: 'one', is_public: 'one', place: 'one', sort: 'one', page: 'one',
+	category: 'list', org_type: 'list', wave: 'list',
 })
 const { filters, query, set, setSoon, toggle, clear } = state
 
@@ -32,6 +32,14 @@ const fields = computed(() => {
 	const values = facets.value || {}
 	return [
 		{ kind: 'text', key: 'q', label: 'Search', placeholder: 'Headline or summary text' },
+		{
+			kind: 'text', key: 'kw', label: 'Keywords', placeholder: 'drone, lidar, solid-state battery',
+			hint: 'Separate keywords with commas',
+		},
+		...(values.waves?.length ? [{
+			kind: 'multi', key: 'wave', label: 'Technology',
+			options: values.waves.map((w) => ({ value: w.key, label: w.label })),
+		}] : []),
 		{
 			kind: 'daterange', key: 'dates', label: 'Published',
 			min: (values.published_from || '').slice(0, 10),
@@ -69,12 +77,26 @@ const companyName = computed(() => {
 	return match ? match.company_name : decodeURIComponent(filters.value.company)
 })
 
+// The place filter arrives from the map as a GeoNames id; its name comes off the
+// results, as the company's does.
+const placeName = computed(() => {
+	if (!filters.value.place) return null
+	const match = (data.value?.items || []).find((r) => String(r.place?.id) === filters.value.place)
+	return match ? match.place.label : `place ${filters.value.place}`
+})
+
 const PUBLIC_LABELS = { true: 'Public', false: 'Private', unknown: 'Unknown' }
 
 const chips = computed(() => {
 	const active = filters.value
 	const out = []
 	if (active.q) out.push({ id: 'q', label: 'Search', value: active.q, patch: { q: null } })
+	if (active.kw) out.push({ id: 'kw', label: 'Keywords', value: active.kw, patch: { kw: null } })
+	const waveLabel = Object.fromEntries((facets.value?.waves || []).map((w) => [w.key, w.label]))
+	for (const key of active.wave) {
+		out.push({ id: `wave:${key}`, label: 'Technology', value: waveLabel[key] || key, patch: { wave: active.wave.filter((w) => w !== key) } })
+	}
+	if (active.place) out.push({ id: 'place', label: 'Place', value: placeName.value, patch: { place: null } })
 	if (active.from) out.push({ id: 'from', label: 'From', value: active.from, patch: { from: null } })
 	if (active.to) out.push({ id: 'to', label: 'To', value: active.to, patch: { to: null } })
 	if (active.company) out.push({ id: 'company', label: 'Company', value: companyName.value, patch: { company: null } })
@@ -101,7 +123,7 @@ const chips = computed(() => {
 // Which filter to drop first when nothing matched: the narrowest one, in the
 // order a reader is most likely to have over-tightened it.
 const relax = computed(() => {
-	const order = ['q', 'conf', 'from', 'to', 'company']
+	const order = ['q', 'kw', 'place', 'conf', 'from', 'to', 'company']
 	const first = order.map((id) => chips.value.find((c) => c.id === id)).find(Boolean)
 	return first || chips.value[0]
 })
@@ -170,7 +192,7 @@ const csvHref = computed(() => {
 .layout {
 	display: grid;
 	grid-template-columns: 280px minmax(0, 1fr);
-	gap: var(--space-5);
+	gap: 14px;
 	align-items: start;
 }
 
@@ -180,7 +202,7 @@ const csvHref = computed(() => {
 	gap: var(--space-3);
 	align-items: flex-start;
 	justify-content: space-between;
-	margin-bottom: var(--space-4);
+	margin-bottom: 14px;
 }
 .toolbar__chips { flex: 1 1 320px; margin-bottom: 0; }
 .toolbar__controls { display: flex; gap: var(--space-2); align-items: center; }
@@ -189,7 +211,7 @@ const csvHref = computed(() => {
 .grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--space-4);
+	gap: 14px;
 	align-items: stretch;
 }
 /* Results already on screen stay legible while the next page loads, rather
@@ -197,12 +219,8 @@ const csvHref = computed(() => {
 .grid--stale { opacity: 0.5; transition: opacity 120ms ease-out; }
 .card-skeleton { height: 232px; }
 
-.notice { padding: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.notice { padding: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
 .notice p { margin: 0; }
-.linkish {
-	border: 0; background: none; padding: 0;
-	color: var(--accent); text-decoration: underline; cursor: pointer;
-}
 
 @media (max-width: 1180px) {
 	.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

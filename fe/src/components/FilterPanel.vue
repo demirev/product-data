@@ -38,6 +38,9 @@ watch(() => props.values, (values) => {
 }, { immediate: true, deep: true })
 
 function commit(key, value, soon) {
+	// The inputs render the draft, and any re-render writes it back into the box,
+	// so it has to follow every keystroke.
+	drafts.value[key] = value ?? ''
 	committed[key] = value ?? ''
 	emit(soon ? 'updateSoon' : 'update', { [key]: value })
 }
@@ -88,8 +91,10 @@ function pickCompany(company) {
 					<label class="field-label" :for="`f-${field.key}`">{{ field.label }}</label>
 					<input :id="`f-${field.key}`" class="input" type="search"
 						:placeholder="field.placeholder"
+						:aria-describedby="field.hint ? `f-${field.key}-hint` : null"
 						:value="drafts[field.key] ?? ''"
 						@input="commit(field.key, $event.target.value, true)" />
+					<p v-if="field.hint" :id="`f-${field.key}-hint`" class="hint small muted">{{ field.hint }}</p>
 				</template>
 
 				<template v-else-if="field.kind === 'company'">
@@ -164,7 +169,7 @@ function pickCompany(company) {
 				<template v-else-if="field.kind === 'slider'">
 					<label class="field-label" :for="`f-${field.key}`">
 						{{ field.label }}
-						<span class="tabular">{{ Math.round((drafts[field.key] || 0) * 100) }}%</span>
+						<span>{{ Math.round((drafts[field.key] || 0) * 100) }}%</span>
 					</label>
 					<input :id="`f-${field.key}`" type="range" class="slider"
 						min="0" max="0.99" step="0.01"
@@ -195,70 +200,79 @@ function pickCompany(company) {
 </template>
 
 <style scoped>
-.filters {
-	padding: var(--space-4) var(--space-5) var(--space-5);
-	align-self: start;
-}
+.filters { align-self: start; }
 .filters__head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-3);
+	padding: 10px 14px;
+	border-bottom: 1px solid var(--border);
+	background: var(--surface-sunk);
 }
-.filters__toggle { display: none; }
+.filters__head h2 {
+	font-family: var(--mono);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.filters__toggle { display: none; padding: 2px 8px; font-size: 12px; }
+.filters__body { padding: 0 14px 14px; }
+.filters__body > .filters__field:first-child { margin-top: 10px; }
 .filters__field + .filters__field {
-	margin-top: var(--space-4);
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border);
+	margin-top: var(--space-3);
+	padding-top: var(--space-3);
+	border-top: 1px dashed var(--border);
 }
-.filters__body > .filters__field:first-child { margin-top: var(--space-4); }
 
 .row {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
 }
-.row .input { min-width: 0; }
+.row .input { min-width: 0; font-family: var(--mono); font-size: 12px; }
 
 .group { border: 0; margin: 0; padding: 0; }
-.group__scroll { max-height: 190px; overflow-y: auto; padding-right: var(--space-2); }
+.group__scroll { max-height: 170px; overflow-y: auto; padding-right: var(--space-2); }
 
 .check {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	padding: 3px 0;
+	padding: 2px 0;
 	font-size: var(--text-sm);
 	cursor: pointer;
 }
 .check input { accent-color: var(--accent); margin: 0; }
-.check--standalone { font-weight: 500; }
 
 .slider { width: 100%; accent-color: var(--accent); }
+
+.hint { margin: var(--space-1) 0 0; font-size: 12px; }
 
 .combo { position: relative; }
 .combo__list {
 	position: absolute;
 	z-index: 5;
 	left: 0; right: 0;
-	margin: var(--space-1) 0 0;
-	padding: var(--space-1);
+	margin: 2px 0 0;
+	padding: 2px;
 	list-style: none;
 	max-height: 240px;
 	overflow-y: auto;
 	background: var(--surface);
 	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-2);
-	box-shadow: 0 6px 20px rgba(11, 11, 11, 0.14);
+	border-radius: var(--radius);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 .combo__list button {
 	display: flex;
 	width: 100%;
 	gap: var(--space-3);
 	justify-content: space-between;
-	padding: var(--space-2);
+	padding: 5px var(--space-2);
 	border: 0;
-	border-radius: var(--radius-1);
+	border-radius: 2px;
 	background: none;
 	font-size: var(--text-sm);
 	text-align: left;
@@ -266,18 +280,12 @@ function pickCompany(company) {
 }
 .combo__list button:hover { background: var(--surface-sunk); }
 
-.linkish {
-	margin-top: var(--space-2);
-	border: 0;
-	background: none;
-	padding: 0;
-	color: var(--accent);
-	text-decoration: underline;
-	cursor: pointer;
-}
+.linkish { margin-top: var(--space-2); }
 
 @media (max-width: 899px) {
 	.filters__toggle { display: inline-flex; }
+	.filters__head { border-bottom: 0; }
+	.filters--open .filters__head { border-bottom: 1px solid var(--border); }
 	.filters__body { display: none; }
 	.filters--open .filters__body { display: block; }
 }

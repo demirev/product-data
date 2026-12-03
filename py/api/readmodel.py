@@ -17,17 +17,31 @@ whitespace collapse, the `Continue Reading` cut, word-boundary truncation) is
 expressed in aggregation operators rather than done in Python for the same
 reason the join is: streaming 10^5 release bodies out to tidy them up and back
 again is the expensive half of a rebuild.
+
+Three inputs come from outside the pipeline collections. `company_geo`, loaded by
+`import_geo.py`, places each sender at a city. `need_releases` and `need_map`,
+loaded by `import_needs.py`, are a snapshot of the need map: each release's
+extracted needs, and the need statements' positions and clusters. The
+technology-wave terms of `analysis/03-tech-waves/wave_terms.py` tag each English
+release with the waves it matches; the tags are kept per article in `fe_waves`,
+so a full rebuild looks them up rather than matching every release again.
 """
+import hashlib
 import os
 import sys
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from pymongo import ASCENDING, DESCENDING, TEXT
+from pymongo import ASCENDING, DESCENDING, TEXT, ReplaceOne, UpdateOne
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from db import get_db
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WAVE_TERMS = os.path.join(ROOT, "analysis", "03-tech-waves", "wave_terms.py")
+sys.path.insert(0, os.path.dirname(WAVE_TERMS))
+from wave_terms import SERIES, match  # noqa: E402
 
 
 PRN_BASE = "https://www.prnewswire.com"
@@ -45,6 +59,20 @@ BODY_SCAN_CHARS = 3000
 CURSOR_OVERLAP = timedelta(minutes=1)
 
 TASKS = ("launch", "ai")
+
+# Any edit to wave_terms.py, comments included, re-tags every release.
+WAVES_VERSION = hashlib.sha256(open(WAVE_TERMS, "rb").read()).hexdigest()[:12]
+WAVE_LABELS = {
+	"mobile": "Mobile apps", "cloud_broad": "Cloud, broad terms", "cloud": "Cloud", "saas": "SaaS",
+	"big_data": "Big data", "iot_broad": "Internet of things, broad terms", "iot": "Internet of things",
+	"printing_3d": "3D printing", "wearables_broad": "Wearables, broad terms", "wearables": "Wearables",
+	"xr": "VR / AR", "metaverse": "Metaverse", "crypto_broad": "Crypto, broad terms", "crypto": "Crypto",
+	"ai_broad": "Any AI, broad terms", "ai": "Any AI", "genai_broad": "Generative AI, broad terms",
+	"genai": "Generative AI (excl. agents)", "agentic": "Agentic AI",
+}
+# wave_terms.match reads the headline and this much of the body, as 03-tech-waves does.
+WAVE_LEDE_CHARS = 1001
+TAG_CHUNK = 2000
 
 _lock = threading.Lock()
 
@@ -125,6 +153,18 @@ def release_pipeline(launch_version, ai_version, since, article_ids=None):
 			"foreignField": "_id", "as": "company",
 		}},
 		{"$unwind": {"path": "$company", "preserveNullAndEmptyArrays": True}},
+		{"$lookup": {
+			"from": "company_geo", "localField": "article.uploader_link",
+			"foreignField": "_id", "as": "geo",
+		}},
+		{"$lookup": {"from": "fe_waves", "localField": "article_id", "foreignField": "_id", "as": "tags"}},
+		{"$lookup": {
+			"from": "need_releases", "localField": "article_id", "foreignField": "_id",
+			"pipeline": [{"$project": {"_id": 0}}], "as": "need",
+		}},
+		{"$set": {"tags": {"$first": {"$filter": {
+			"input": "$tags", "cond": {"$eq": ["$$this.v", WAVES_VERSION]},
+		}}}}},
 	]
 
 	if ai_version:
@@ -193,6 +233,13 @@ def release_pipeline(launch_version, ai_version, since, article_ids=None):
 			"company_region": {"$ifNull": ["$company.region", None]},
 			"company_hq_city": {"$ifNull": ["$company.hq_city", "$company.hq.city"]},
 			"company_ticker": {"$ifNull": ["$company.ticker", None]},
+			# {id: GeoNames id, lon, lat, label}; null for a sender with no known city.
+			"place": {"$ifNull": [{"$first": "$geo.place"}, None]},
+			# Null until tagged under WAVES_VERSION; a non-English release gets [].
+			"waves": {"$ifNull": ["$tags.waves", None]},
+			"english": {"$ifNull": ["$tags.english", None]},
+			# {row, product, users, what_it_is, needs}; null for a release not in the need map.
+			"need": {"$ifNull": [{"$first": "$need"}, None]},
 			"dedupe_key": {"$concat": [
 				{"$toLower": "$fe_title"}, "\u0000",
 				{"$ifNull": ["$article.uploader_link", ""]},
@@ -258,6 +305,9 @@ def ensure_indexes(db):
 	releases.create_index([("is_ai", ASCENDING)])
 	releases.create_index([("company_org_type", ASCENDING)])
 	releases.create_index([("dedupe_key", ASCENDING)])
+	releases.create_index([("waves", ASCENDING)])
+	releases.create_index([("place.id", ASCENDING)])
+	releases.create_index([("need.row", ASCENDING)])
 	releases.create_index([("title", TEXT), ("summary", TEXT)], name="text")
 
 	companies = db["fe_companies"]
@@ -292,6 +342,34 @@ def _dedupe(db):
 	return len(stale)
 
 
+def _tag_waves(db, retag):
+	"""Tag every release not yet tagged under WAVES_VERSION; return the count.
+
+	A release's tags are the wave series whose terms match its headline and lede,
+	empty when wave_terms judges it not English. They are written to `fe_releases`
+	and, keyed by article, to `fe_waves`, which the release pipeline reads them
+	back from. With `retag` every release is tagged again.
+	"""
+	db["fe_waves"].delete_many({"v": {"$ne": WAVES_VERSION}})
+	if retag:
+		db["fe_releases"].update_many({}, {"$set": {"waves": None, "english": None}})
+	ids = [d["_id"] for d in db["fe_releases"].find({"waves": None}, {"_id": 1})]
+	for c in range(0, len(ids), TAG_CHUNK):
+		tags, releases = [], []
+		for d in db["articles"].aggregate([
+			{"$match": {"_id": {"$in": ids[c:c + TAG_CHUNK]}}},
+			{"$project": {"header": 1, "lede": {"$substrCP": [{"$ifNull": ["$body", ""]}, 0, WAVE_LEDE_CHARS]}}},
+		]):
+			d, english, hits = match(d)
+			found = {"waves": [s for s in SERIES if s in hits], "english": english}
+			tags.append(ReplaceOne({"_id": d["_id"]}, {"v": WAVES_VERSION, **found}, upsert=True))
+			releases.append(UpdateOne({"_id": d["_id"]}, {"$set": found}))
+		if tags:
+			db["fe_waves"].bulk_write(tags, ordered=False)
+			db["fe_releases"].bulk_write(releases, ordered=False)
+	return len(ids)
+
+
 def _meta(db, runs, built_at):
 	"""The served runs, the build stamp, and the facet values the filter panels
 	need — computed here, once, rather than on every request."""
@@ -321,6 +399,8 @@ def _meta(db, runs, built_at):
 				if db["fe_companies"].count_documents({"is_public": value}, limit=1)],
 			"published_from": bounds[0]["from"] if bounds else None,
 			"published_to": bounds[0]["to"] if bounds else None,
+			"waves": [{"key": s, "label": WAVE_LABELS[s], "n": n} for s in SERIES
+				if (n := db["fe_releases"].count_documents({"waves": s}))],
 		},
 	}
 
@@ -382,6 +462,10 @@ def refresh(force=False, wait=False):
 		db["fe_releases"].delete_many(
 			{"company_id": {"$in": db["sender_blacklist"].distinct("_id")}})
 		deduped = _dedupe(db)
+		imported = (db["need_map"].find_one({}, {"imported_at": 1}) or {}).get("imported_at")
+		if imported and imported != (db["fe_need_map"].find_one({}, {"imported_at": 1}) or {}).get("imported_at"):
+			db["need_map"].aggregate([{"$out": "fe_need_map"}])
+		tagged = _tag_waves(db, previous.get("waves_version") != WAVES_VERSION and not full)
 		if db["fe_releases"].count_documents({}, limit=1):
 			db["fe_releases"].aggregate(COMPANY_PIPELINE, allowDiskUse=True)
 			# $out replaces the collection; its indexes come back with it, but a
@@ -392,7 +476,9 @@ def refresh(force=False, wait=False):
 		# The blacklist as read at the start, so a sender removed mid-build is
 		# still seen as restored by the next refresh.
 		db["fe_meta"].replace_one(
-			{"_id": "meta"}, {**_meta(db, runs, built_at), "blacklist": blocked}, upsert=True)
+			{"_id": "meta"},
+			{**_meta(db, runs, built_at), "blacklist": blocked, "waves_version": WAVES_VERSION},
+			upsert=True)
 
 		return {
 			"status": "ok",
@@ -400,6 +486,7 @@ def refresh(force=False, wait=False):
 			"releases": db["fe_releases"].count_documents({}),
 			"companies": db["fe_companies"].count_documents({}),
 			"deduped": deduped,
+			"wave_tagged": tagged,
 			"launch_version": launch["_id"],
 			"ai_version": ai["_id"] if ai else None,
 			"seconds": round(time.monotonic() - started, 1),

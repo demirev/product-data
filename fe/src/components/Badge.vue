@@ -14,25 +14,29 @@ defineProps({ tone: { type: String, default: 'neutral' } })
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
-	padding: 2px 8px;
+	max-width: 100%;
+	padding: 1px 6px;
 	border: 1px solid var(--border);
-	border-radius: 999px;
+	border-radius: 2px;
 	background: var(--surface-sunk);
 	color: var(--ink-2);
-	font-size: var(--text-xs);
-	font-weight: 500;
+	font-family: var(--mono);
+	font-size: 11px;
 	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .badge--ai {
 	background: var(--accent-soft);
 	border-color: var(--accent);
-	color: var(--accent);
-	font-weight: 600;
+	color: var(--link);
+	font-weight: 500;
 }
 
 .badge--yes {
 	border-color: var(--border-strong);
+	background: var(--surface);
 	color: var(--ink);
 	font-weight: 600;
 }
@@ -42,6 +46,7 @@ defineProps({ tone: { type: String, default: 'neutral' } })
 .badge--unknown {
 	background: transparent;
 	border-style: dashed;
+	border-color: var(--border-strong);
 	color: var(--ink-muted);
 }
 </style>

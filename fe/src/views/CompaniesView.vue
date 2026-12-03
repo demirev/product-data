@@ -165,7 +165,7 @@ const csvHref = computed(() => {
 .layout {
 	display: grid;
 	grid-template-columns: 280px minmax(0, 1fr);
-	gap: var(--space-5);
+	gap: 14px;
 	align-items: start;
 }
 
@@ -175,7 +175,7 @@ const csvHref = computed(() => {
 	gap: var(--space-3);
 	align-items: flex-start;
 	justify-content: space-between;
-	margin-bottom: var(--space-4);
+	margin-bottom: 14px;
 }
 .toolbar__chips { flex: 1 1 320px; margin-bottom: 0; }
 .toolbar__controls { display: flex; gap: var(--space-2); align-items: center; }
@@ -184,18 +184,14 @@ const csvHref = computed(() => {
 .grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--space-4);
+	gap: 14px;
 	align-items: stretch;
 }
 .grid--stale { opacity: 0.5; transition: opacity 120ms ease-out; }
 .card-skeleton { height: 380px; }
 
-.notice { padding: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.notice { padding: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
 .notice p { margin: 0; }
-.linkish {
-	border: 0; background: none; padding: 0;
-	color: var(--accent); text-decoration: underline; cursor: pointer;
-}
 
 @media (max-width: 1180px) {
 	.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

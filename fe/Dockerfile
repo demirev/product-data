@@ -32,6 +32,8 @@ RUN pip install --upgrade pip && pip install \
 	python-multipart==0.0.12
 
 COPY py/ /app/py/
+# The technology-wave terms the read model tags releases with, at the path it reads them from.
+COPY analysis/03-tech-waves/wave_terms.py /app/analysis/03-tech-waves/wave_terms.py
 COPY --from=spa /build/dist /app/fe/dist
 
 EXPOSE 8080

@@ -10,6 +10,8 @@ from datetime import datetime, timedelta, timezone
 
 from pymongo import ASCENDING, DESCENDING
 
+from .readmodel import WAVE_LABELS
+
 
 PER_PAGE_DEFAULT = 24
 PER_PAGE_MAX = 200
@@ -28,6 +30,17 @@ COMPANY_SORTS = {
 	"-last_product_release": [("last_product_release", DESCENDING), ("name_norm", ASCENDING)],
 	"founded_year": [("founded_year", ASCENDING), ("name_norm", ASCENDING)],
 }
+
+KEYWORDS_MAX = 20
+KEYWORD_CHARS = 80
+# The map's per-city counts are a scan when keywords are set; past this the query is refused.
+MAP_TIMEOUT_MS = 10_000
+# Filters that keep the map's baseline the same set of releases: the share of a city's
+# releases that match is taken among releases published in the same window, at the
+# same launch confidence.
+BASELINE_FILTERS = ("from", "to", "min_confidence")
+# Filters that pick a subset of those releases, against which a share means something.
+SUBSET_FILTERS = ("q", "kw", "wave", "category", "org_type", "company", "is_public", "ai", "place")
 
 # `is_public` is three-valued and `unknown` is a real answer, so the three
 # states have to partition the set exactly: null and missing both mean unknown.
@@ -94,6 +107,28 @@ def release_filter(params):
 	if q:
 		found["$text"] = {"$search": q}
 
+	# Quotes around a phrase are how a reader marks one; a keyword is matched as a phrase anyway.
+	keywords = [k.strip(" \t\"'“”") for k in (params.get("kw") or "").split(",")]
+	keywords = [k for k in keywords if k]
+	if len(keywords) > KEYWORDS_MAX or any(len(k) > KEYWORD_CHARS for k in keywords):
+		raise BadQuery(f"kw takes at most {KEYWORDS_MAX} keywords of at most {KEYWORD_CHARS} characters")
+	if keywords:
+		# Whole words or phrases, any whitespace between words; (*UCP) makes \w cover
+		# accented letters, so "dia" does not match inside "média".
+		terms = "|".join(r"\s+".join(re.escape(w) for w in k.split()) for k in keywords)
+		pattern = {"$regex": rf"(*UCP)(?<!\w)(?:{terms})(?!\w)", "$options": "i"}
+		found["$or"] = [{"title": pattern}, {"summary": pattern}]
+
+	waves = [w for w in params.getlist("wave") if w]
+	if any(w not in WAVE_LABELS for w in waves):
+		raise BadQuery(f"wave must be one of {', '.join(WAVE_LABELS)}")
+	if waves:
+		found["waves"] = {"$in": waves}
+
+	place = _number(params, "place", int)
+	if place is not None:
+		found["place.id"] = place
+
 	published = {}
 	since, until = _instant(params, "from"), _instant(params, "to", end_of_day=True)
 	if since:
@@ -128,6 +163,22 @@ def release_filter(params):
 		found["confidence"] = {"$gte": minimum}
 
 	return found
+
+
+def places(collection, found):
+	"""Releases per place under `found`: `{place id: [lon, lat, label, n]}`, and the
+	number of matching releases whose sender has no place."""
+	out, unplaced = {}, 0
+	for row in collection.aggregate([
+		{"$match": found},
+		{"$group": {"_id": "$place.id", "place": {"$first": "$place"}, "n": {"$sum": 1}}},
+	], maxTimeMS=MAP_TIMEOUT_MS):
+		if row["_id"] is None:
+			unplaced = row["n"]
+		else:
+			p = row["place"]
+			out[row["_id"]] = [p["lon"], p["lat"], p["label"], row["n"]]
+	return out, unplaced
 
 
 def company_filter(params):
@@ -262,8 +313,9 @@ def overview(db, served):
 		# meaningful against the whole — including releases with no category.
 		"other_categories": total - sum(c["n"] for c in by_category),
 		"by_org_type": counts("company_org_type"),
+		# Only releases the need extraction found needs in.
 		"latest": [serializable(d) for d in releases.find(
-			{}, {"dedupe_key": 0}).sort([("published_at", DESCENDING)]).limit(10)],
+			{"need.needs.0": {"$exists": True}}, {"dedupe_key": 0}).sort([("published_at", DESCENDING)]).limit(10)],
 		"top_companies": [serializable(d) for d in db["fe_companies"].find(
 			{},
 			{"name": 1, "org_type": 1, "n_product_releases": 1, "n_ai_releases": 1,
@@ -278,12 +330,11 @@ def overview(db, served):
 # and reproduced.
 
 RELEASE_CSV_COLUMNS = [
-	"release_id", "title", "url", "published_at", "category", "dateline_city",
-	"dateline_region", "launch_confidence", "is_ai", "ai_confidence",
-	"launch_model_version", "ai_model_version", "company_id", "company_name",
-	"company_domain", "company_org_type", "company_is_public", "company_country",
-	"company_region", "company_hq_city", "company_ticker_exchange",
-	"company_ticker_symbol", "summary",
+	"release_id", "product", "what_it_is", "full_text_url", "published_at",
+	"dateline_city", "dateline_region", "launch_confidence", "is_ai", "ai_confidence",
+	"launch_model_version", "ai_model_version", "company_id", "users", "n_needs",
+	"need_1", "need_1_cluster", "need_2", "need_2_cluster", "need_3", "need_3_cluster",
+	"needs_version",
 ]
 
 COMPANY_CSV_COLUMNS = [
@@ -293,7 +344,7 @@ COMPANY_CSV_COLUMNS = [
 	"revenue", "revenue_unit", "revenue_year", "sic", "sic_desc", "legal_form",
 	"wikidata_id", "cik", "lei", "ror_id", "ein", "parent_name", "n_press_releases",
 	"n_product_releases", "n_ai_releases", "first_product_release",
-	"last_product_release", "top_categories", "about",
+	"last_product_release", "about",
 ]
 
 
@@ -309,25 +360,27 @@ def _cell(value):
 	return value
 
 
-def release_csv_row(doc, versions):
-	ticker = doc.get("company_ticker") or {}
+def release_csv_row(doc, versions, clusters):
+	"""`clusters` maps (need-map row, need position) to the need's cluster name.
+	`n_needs` is empty for a release not in the need map, 0 when the extraction
+	found no launch."""
+	need = doc.get("need") or {}
+	needs = need.get("needs") or []
 	return [_cell(v) for v in (
-		doc["_id"], doc.get("title"), doc.get("url"), doc.get("published_at"),
-		doc.get("category"), (doc.get("dateline") or {}).get("city"),
+		doc["_id"], need.get("product"), need.get("what_it_is"), doc.get("url"),
+		doc.get("published_at"), (doc.get("dateline") or {}).get("city"),
 		(doc.get("dateline") or {}).get("region"), doc.get("confidence"),
 		doc.get("is_ai"), doc.get("ai_confidence"),
-		versions.get("launch"), versions.get("ai"),
-		doc.get("company_id"), doc.get("company_name"), doc.get("company_domain"),
-		doc.get("company_org_type"), doc.get("company_is_public"),
-		doc.get("company_country"), doc.get("company_region"), doc.get("company_hq_city"),
-		ticker.get("exchange"), ticker.get("symbol"), doc.get("summary"),
+		versions.get("launch"), versions.get("ai"), doc.get("company_id"),
+		need.get("users"), len(needs) if need else None,
+		*(v for k in range(3) for v in (
+			(needs[k], clusters.get((need["row"], k))) if k < len(needs) else (None, None))),
+		versions.get("needs"),
 	)]
 
 
 def company_csv_row(doc, prn_base):
 	ticker = doc.get("ticker") or {}
-	categories = sorted((doc.get("product_categories") or {}).items(),
-		key=lambda kv: (-kv[1], kv[0]))
 	return [_cell(v) for v in (
 		doc["_id"], doc.get("name"), prn_base + doc["_id"], doc.get("domain"),
 		doc.get("org_type"), doc.get("org_type_confidence"), doc.get("is_public"),
@@ -341,6 +394,5 @@ def company_csv_row(doc, prn_base):
 		doc.get("parent_name"), doc.get("n_releases"), doc.get("n_product_releases"),
 		doc.get("n_ai_releases"), doc.get("first_product_release"),
 		doc.get("last_product_release"),
-		";".join(f"{slug}:{n}" for slug, n in categories),
 		(doc.get("about") or {}).get("text"),
 	)]

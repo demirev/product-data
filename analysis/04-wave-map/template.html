@@ -128,7 +128,7 @@ label.row select { flex: 1; min-width: 0; }
 		<span id="legend-size" style="--c:transparent">circle area: companies</span>
 	</div>
 	<div class="scale" id="legend-contrast" hidden>
-		Companies here relative to expected from the place's share of companies with other product releases; circle area: expected companies
+		Companies here relative to expected from the place's share of companies with other product launches; circle area: expected companies
 		<div class="bar"></div>
 		<div class="ticks"><span>¼×</span><span>½×</span><span>1×</span><span>2×</span><span>4×</span></div>
 	</div>
@@ -299,13 +299,13 @@ function tooltip({object, index, layer}) {
 	if (!layer || index < 0) return null;
 	if (layer.id === "firms") {
 		const e = S.entries[index], f = FIRMS[e[0]];
-		return {html: `<b>${esc(f[0])}</b><br><span class="muted">${esc(PLACES[f[1]][2])}</span><br>first matching release ${fmtMonth(e[1])} · ${e[2]} in total`};
+		return {html: `<b>${esc(f[0])}</b><br><span class="muted">${esc(PLACES[f[1]][2])}</span><br>first matching launch ${fmtMonth(e[1])} · ${e[2]} in total`};
 	}
 	if (!object) return null;
 	if (layer.id === "contrast") {
 		const share = 100 * (S.base.get(object.p) || 0) / S.baseTotal;
 		return {html: `<b>${esc(PLACES[object.p][2])}</b><br>${object.c.toLocaleString()} companies, ${object.e.toFixed(1)} expected<br>`
-			+ `<span class="muted">${share.toFixed(2)}% of companies with other product releases are here</span><br>ratio ${fmtRatio(object.ratio)}`};
+			+ `<span class="muted">${share.toFixed(2)}% of companies with other product launches are here</span><br>ratio ${fmtRatio(object.ratio)}`};
 	}
 	const n = activeCount(), recent = [];
 	let fresh = 0;

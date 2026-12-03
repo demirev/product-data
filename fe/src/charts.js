@@ -34,6 +34,9 @@ export function palette() {
 		axis: token('--axis'),
 		surface: token('--surface'),
 		border: token('--border-strong'),
+		// Chart.js draws in a canvas, which does not inherit the page font.
+		font: token('--font'),
+		mono: token('--mono'),
 	}
 }
 
@@ -57,8 +60,10 @@ export function baseOptions(colors) {
 				bodyColor: colors.ink,
 				borderColor: colors.border,
 				borderWidth: 1,
-				padding: 10,
-				cornerRadius: 8,
+				padding: 8,
+				cornerRadius: 3,
+				titleFont: { family: colors.font, size: 12, weight: 600 },
+				bodyFont: { family: colors.mono, size: 12 },
 				displayColors: true,
 				boxWidth: 8,
 				boxHeight: 8,
@@ -73,9 +78,9 @@ export function axis(colors, { title, grid = false, ticks = {} }) {
 	return {
 		border: { display: false },
 		grid: { display: grid, color: colors.grid, drawTicks: false, lineWidth: 1 },
-		ticks: { color: colors.muted, font: { size: 11 }, padding: 8, ...ticks },
+		ticks: { color: colors.muted, font: { family: colors.mono, size: 11 }, padding: 8, ...ticks },
 		title: title
-			? { display: true, text: title, color: colors.muted, font: { size: 11 } }
+			? { display: true, text: title, color: colors.muted, font: { family: colors.font, size: 11 } }
 			: { display: false },
 	}
 }

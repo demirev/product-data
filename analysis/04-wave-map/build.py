@@ -1,13 +1,13 @@
 """Interactive map of where each technology wave's companies are, filled in over time -> map.html.
 
-A company enters a wave in the month of its first release matching the wave's terms
-(03-tech-waves). It is drawn at its city from geo.csv (geocode.py). Law firms,
+A company enters a wave in the month of its first product launch (launch-model positive)
+matching the wave's terms (03-tech-waves); companies with no matching launch are left out. It is drawn at its city from geo.csv (geocode.py). Law firms,
 research publishers and stock-commentary senders are left out, since they write about
 other companies. Months run from 2010-01 to the last month in the companies file;
 earlier entries are shown from 2010-01.
 
 The contrast view compares a wave's companies per city with the companies there that
-have a product release (releases file from 03-tech-waves) not matching the wave's
+have a product launch (releases file from 03-tech-waves) not matching the wave's
 technology family: a series, its broad parent and its narrower children (PARENT in
 keywords.py) form one family, so genAI is not compared with AI.
 
@@ -42,9 +42,10 @@ for s in LABELS:
 		FAMILY[s] = PARENT[FAMILY[s]]
 
 rows = list(csv.DictReader(open(sys.argv[1])))
+end = max(r["last_month"] for r in rows)
+rows = [r for r in rows if r["first_launch_month"]]
 releases = list(csv.DictReader(open(sys.argv[2])))
 geo = {r["uploader_link"]: r for r in csv.DictReader(open(HERE / "geo.csv"))}
-end = max(r["last_month"] for r in rows)
 months = [f"{y}-{m:02d}" for y in range(2010, int(end[:4]) + 1) for m in range(1, 13) if f"{y}-{m:02d}" <= end]
 month_idx = {m: i for i, m in enumerate(months)}
 
@@ -68,11 +69,11 @@ for r in rows:
 	if r["uploader_link"] not in firm_idx:
 		firm_idx[r["uploader_link"]] = len(firms)
 		firms.append([g["name"] or r["uploader_link"], place_idx[g["geonameid"]]])
-	out["entries"].append([firm_idx[r["uploader_link"]], month_idx.get(r["first_month"], 0), int(r["n"])])
+	out["entries"].append([firm_idx[r["uploader_link"]], month_idx.get(r["first_launch_month"], 0), int(r["n_launch"])])
 for s in series.values():
 	s["entries"].sort(key=lambda e: e[1])
 
-# Per family: companies per place with at least one product release outside the family
+# Per family: companies per place with at least one product launch outside the family
 total, matched = Counter(), Counter()
 for r in releases:
 	g = geo.get(r["uploader_link"])

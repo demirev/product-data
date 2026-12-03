@@ -10,6 +10,7 @@ long before a request arrives — which is why the image can leave torch and
 transformers out.
 """
 import asyncio
+import base64
 import csv
 import io
 import os
@@ -20,6 +21,8 @@ from datetime import datetime, timezone
 
 from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from pymongo.errors import ExecutionTimeout
+from starlette.datastructures import QueryParams
 from pymongo import DESCENDING
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -148,6 +151,84 @@ def get_releases(request: Request):
 	return result
 
 
+@app.get("/api/map")
+def get_map(request: Request):
+	"""Matching releases per place. With a filter that picks a subset of releases (a
+	topic, a category, a kind of sender), also the releases per place under the
+	baseline filters alone: the date window and launch confidence, and English only
+	when a technology wave is chosen, since only English releases are tagged."""
+	params = request.query_params
+	releases = get_db()["fe_releases"]
+	try:
+		matched, unplaced = queries.places(releases, queries.release_filter(params))
+		baseline, base_unplaced = None, None
+		if any(params.get(k) for k in queries.SUBSET_FILTERS):
+			base = queries.release_filter(QueryParams(
+				[(k, v) for k, v in params.multi_items() if k in queries.BASELINE_FILTERS]))
+			if params.get("wave"):
+				base["english"] = True
+			baseline, base_unplaced = queries.places(releases, base)
+	except ExecutionTimeout:
+		raise BadQuery("this filter took too long to map; narrow it")
+	# [place id, lon, lat, label, matching releases, baseline releases or null]
+	rows = []
+	for i in {*matched, *(baseline or {})}:
+		lon, lat, label, n = matched.get(i) or [*baseline[i][:3], 0]
+		rows.append([i, lon, lat, label, n, None if baseline is None else baseline.get(i, [0] * 4)[3]])
+	return {
+		"places": rows,
+		"n": sum(r[3] for r in matched.values()) + unplaced,
+		"n_unplaced": unplaced,
+		"base": None if baseline is None else sum(r[3] for r in baseline.values()) + base_unplaced,
+		"base_unplaced": base_unplaced,
+	}
+
+
+@app.get("/api/needmap")
+def get_need_map():
+	"""The need map snapshot (see import_needs.py), its packed arrays base64-encoded."""
+	doc = get_db()["fe_need_map"].find_one({"_id": "current"})
+	if not doc:
+		return JSONResponse({"detail": "No need map imported"}, status_code=404)
+	for key in ("xy", "row", "k"):
+		doc[key] = base64.b64encode(doc[key]).decode()
+	for level in doc["levels"]:
+		level["of"] = base64.b64encode(level["of"]).decode()
+	return queries.serializable(doc)
+
+
+@app.get("/api/needmap/match")
+def get_need_match(request: Request):
+	"""Which of the need map's releases match the release filters, as a bitmask over
+	their rows: bit `row % 8` of byte `row // 8`, base64-encoded."""
+	db = get_db()
+	doc = db["fe_need_map"].find_one({"_id": "current"}, {"source.n_releases": 1})
+	if not doc:
+		return JSONResponse({"detail": "No need map imported"}, status_code=404)
+	bits = bytearray((doc["source"]["n_releases"] + 7) // 8)
+	n = 0
+	try:
+		for release in db["fe_releases"].find(
+			{**queries.release_filter(request.query_params), "need.row": {"$ne": None}}, {"_id": 0, "need.row": 1},
+		).max_time_ms(queries.MAP_TIMEOUT_MS):
+			row = release["need"]["row"]
+			bits[row >> 3] |= 1 << (row & 7)
+			n += 1
+	except ExecutionTimeout:
+		raise BadQuery("this filter took too long; narrow it")
+	return {"mask": base64.b64encode(bits).decode(), "n_releases": n}
+
+
+@app.get("/api/needmap/releases/{row}")
+def get_need_release(row: int):
+	"""The release at one row of the need map, for its hover card."""
+	release = get_db()["fe_releases"].find_one({"need.row": row}, {
+		"title": 1, "url": 1, "published_at": 1, "company_name": 1, "need": 1})
+	if not release:
+		return JSONResponse({"detail": "Not among the product releases"}, status_code=404)
+	return queries.serializable(release)
+
+
 @app.get("/api/companies")
 def get_companies(request: Request):
 	page, per_page = queries.page_of(request.query_params)
@@ -196,6 +277,18 @@ def get_releases_csv(request: Request):
 	versions = {
 		task: (meta.get(task) or {}).get("_id") for task in readmodel.TASKS
 	}
+	clusters = {}
+	need_map = db["fe_need_map"].find_one({"_id": "current"})
+	if need_map:
+		source = need_map["source"]
+		versions["needs"] = "+".join(run.removesuffix(".jsonl") for run in source["runs"]) + "/" + source["prompt"]
+		finest = max(need_map["levels"], key=lambda level: level["k"])
+		names = [cluster[0] for cluster in finest["clusters"]]
+		clusters = {
+			(row, k): names[c] for row, k, c in zip(
+				memoryview(need_map["row"]).cast("I"), memoryview(need_map["k"]).cast("B"),
+				memoryview(finest["of"]).cast("H"))
+		}
 	cursor = db["fe_releases"].find(
 		queries.release_filter(request.query_params)
 	).sort(
@@ -205,7 +298,30 @@ def get_releases_csv(request: Request):
 	return _csv_response(
 		_export_name("product-releases", meta),
 		queries.RELEASE_CSV_COLUMNS,
-		(queries.release_csv_row(doc, versions) for doc in cursor),
+		(queries.release_csv_row(doc, versions, clusters) for doc in cursor),
+	)
+
+
+@app.get("/api/needmap/clusters.csv")
+def get_need_clusters_csv():
+	"""The cluster hierarchy, one row per finest cluster with its ancestor at each
+	coarser level. Levels nest, so any member gives a cluster's ancestors."""
+	need_map = get_db()["fe_need_map"].find_one({"_id": "current"})
+	if not need_map:
+		return JSONResponse({"detail": "No need map imported"}, status_code=404)
+	levels = sorted(need_map["levels"], key=lambda level: level["k"])
+	ofs = [memoryview(level["of"]).cast("H") for level in levels]
+	first = {}
+	for i, c in enumerate(ofs[-1]):
+		first.setdefault(c, i)
+	# Cluster numbers rank by size within a level, so sorting on them lists each
+	# branch together, largest first.
+	paths = sorted(tuple(of[i] for of in ofs) for i in first.values())
+	return _csv_response(
+		f"need-clusters-{datetime.now(timezone.utc):%Y-%m-%d}-{need_map['source']['prompt']}.csv",
+		[f"cluster_{level['k']}" for level in levels] + ["n_need_statements"],
+		([level["clusters"][c][0] for level, c in zip(levels, path)] + [levels[-1]["clusters"][path[-1]][3]]
+			for path in paths),
 	)
 
 

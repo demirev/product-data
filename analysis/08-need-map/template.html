@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Need Map</title>
+<script src="https://unpkg.com/deck.gl@9.1.15/dist.min.js"></script>
+<style>
+:root {
+	color-scheme: light;
+	--surface: #fcfcfb;
+	--panel: rgba(252, 252, 251, 0.93);
+	--border: rgba(11, 11, 11, 0.12);
+	--text: #0b0b0b;
+	--text-2: #52514e;
+	--text-3: #7a7974;
+	--control: #f0efec;
+	--hi: #eb6834;
+	--none: #b4b2aa;
+	--seq-0: #cde2fb;
+	--seq-1: #86b6ef;
+	--seq-2: #3987e5;
+	--seq-3: #1c5cab;
+	--seq-4: #0d366b;
+	--c1: #2a78d6;
+	--c2: #eb6834;
+	--c3: #1baf7a;
+	--c4: #eda100;
+	--c5: #e87ba4;
+	--c6: #008300;
+	--c7: #6250d6;
+	--c8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+		--surface: #1a1a19;
+		--panel: rgba(26, 26, 25, 0.92);
+		--border: rgba(240, 239, 236, 0.14);
+		--text: #f0efec;
+		--text-2: #c3c2b7;
+		--text-3: #94938b;
+		--control: #2b2b29;
+		--hi: #d95926;
+		--none: #55544f;
+		--seq-0: #104281;
+		--seq-1: #1c5cab;
+		--seq-2: #3987e5;
+		--seq-3: #86b6ef;
+		--seq-4: #cde2fb;
+		--c1: #3987e5;
+		--c2: #d95926;
+		--c3: #199e70;
+		--c4: #c98500;
+		--c5: #d55181;
+		--c6: #008300;
+		--c7: #9085e9;
+		--c8: #e66767;
+	}
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--surface: #1a1a19;
+	--panel: rgba(26, 26, 25, 0.92);
+	--border: rgba(240, 239, 236, 0.14);
+	--text: #f0efec;
+	--text-2: #c3c2b7;
+	--text-3: #94938b;
+	--control: #2b2b29;
+	--hi: #d95926;
+	--none: #55544f;
+	--seq-0: #104281;
+	--seq-1: #1c5cab;
+	--seq-2: #3987e5;
+	--seq-3: #86b6ef;
+	--seq-4: #cde2fb;
+	--c1: #3987e5;
+	--c2: #d95926;
+	--c3: #199e70;
+	--c4: #c98500;
+	--c5: #d55181;
+	--c6: #008300;
+	--c7: #9085e9;
+	--c8: #e66767;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--surface); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; backdrop-filter: blur(6px); }
+#top { top: 16px; left: 16px; width: 360px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); overflow-y: auto; }
+h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#about { color: var(--text-2); font-size: 12px; margin: 0 0 8px; }
+.row { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--text-2); flex-wrap: wrap; }
+.row > .name { width: 52px; flex: none; }
+select, button { font: inherit; color: var(--text); background: var(--control); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+.row select.grow { flex: 1; min-width: 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--text-2); padding: 4px 10px; }
+.seg button[aria-pressed="true"] { background: var(--control); color: var(--text); font-weight: 600; }
+.seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+#gran { flex: 1; min-width: 0; accent-color: var(--text-2); }
+#granval { min-width: 78px; font-variant-numeric: tabular-nums; color: var(--text); }
+#clusters { max-height: 220px; overflow-y: auto; margin-top: 10px; font-size: 12px; color: var(--text-2); }
+#clusters div { display: flex; gap: 6px; padding: 1px 4px; border-radius: 4px; cursor: pointer; }
+#clusters div:hover, #clusters div.on { background: var(--control); color: var(--text); }
+#clusters i { flex: none; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; background: var(--c); }
+#clusters span { flex: 1; }
+#clusters b { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.scale { margin-top: 10px; font-size: 12px; color: var(--text-2); }
+.scale .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--seq-0), var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4)); }
+.scale .ticks { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; margin-top: 2px; }
+#stats { margin-top: 8px; font-variant-numeric: tabular-nums; }
+#source { margin-top: 6px; font-size: 11px; color: var(--text-3); }
+#card { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; max-width: 360px; font-size: 12px; line-height: 1.45; backdrop-filter: blur(6px); }
+#card b { font-weight: 600; }
+#card .muted { color: var(--text-2); }
+#card .k { color: var(--text-3); }
+#card ul { margin: 2px 0 4px; padding-left: 16px; }
+#card li.hl { font-weight: 600; }
+@media (max-width: 640px) {
+	#top { width: auto; right: 16px; padding: 10px 12px; max-height: 45%; }
+	#card { max-width: calc(100% - 32px); }
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top" class="panel">
+	<h1>Product space</h1>
+	<p id="about"></p>
+	<div class="row"><span class="name">Points</span>
+		<div class="seg" role="group" aria-label="Points">
+			<button data-view="need" aria-pressed="true">Needs</button><button data-view="needs" aria-pressed="false">Releases by needs</button><button data-view="desc" aria-pressed="false">by description</button>
+		</div>
+	</div>
+	<div class="row"><span class="name">Layout</span>
+		<div class="seg" role="group" aria-label="Layout">
+			<button data-layout="tsne" aria-pressed="true">t-SNE</button><button data-layout="pca" aria-pressed="false">PCA</button>
+		</div>
+	</div>
+	<div class="row"><span class="name">Color</span>
+		<div class="seg" role="group" aria-label="Color">
+			<button data-color="cluster" aria-pressed="true" title="Need statements on the t-SNE layout only">Cluster</button><button data-color="ai" aria-pressed="false">AI</button><button data-color="prob" aria-pressed="false">P(AI)</button><button data-color="wave" aria-pressed="false">Wave</button>
+		</div>
+	</div>
+	<div class="row" id="granrow"><span class="name">Clusters</span><input id="gran" type="range" min="0" step="1" aria-label="Number of clusters"><span id="granval"></span>
+		<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="labels" checked>Labels</label>
+	</div>
+	<div class="row" id="waverow" hidden><span class="name">Wave</span><select id="wave" class="grow"></select></div>
+	<div class="row"><span class="name">Years</span>
+		<select id="from" aria-label="From year"></select>–<select id="to" aria-label="To year"></select>
+		<label style="display:flex;gap:6px;align-items:center;margin-left:auto">Size
+			<select id="size"><option>1</option><option>1.5</option><option>2</option><option>3</option><option>4</option></select>
+		</label>
+	</div>
+	<div class="legend" id="legend"></div>
+	<div id="clusters" hidden></div>
+	<div class="scale" id="scale" hidden>
+		Probability from the AI classifier
+		<div class="bar"></div>
+		<div class="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></div>
+	</div>
+	<div id="stats"></div>
+	<div id="source"></div>
+</div>
+<div id="card" hidden></div>
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const decode = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const R = {p_ai: decode(D.releases.p_ai, Float32Array), waves: decode(D.releases.waves, Uint32Array), year: decode(D.releases.year, Uint16Array)};
+for (const k of ["needs_pca", "needs_tsne", "desc_pca", "desc_tsne"]) R[k] = decode(D.releases[k], Float32Array);
+const N = {row: decode(D.needs.row, Uint32Array), k: decode(D.needs.k, Uint8Array), pca: decode(D.needs.pca, Float32Array), tsne: decode(D.needs.tsne, Float32Array)};
+const LV = D.levels.map(l => ({...l, of: decode(l.of, Uint16Array)}));
+const ABOUT = {
+	needs: "Each point is a release, placed by the mean embedding of its need statements.",
+	desc: "Each point is a release, placed by the embedding of its one-sentence description of what the product is.",
+	need: "Each point is one need statement of one release; identical statements share a position.",
+};
+
+let view = "need", layout = "tsne", color = "cluster", level = Math.min(2, LV.length - 1), labelsOn = true, picked = -1, wave = "ai", from = D.years[0], to = D.years[1], size = 2;
+let colors, order = new Uint32Array(0), hovered = -1, pointLayer = null, vs = null, labelFrame = 0;
+
+function readColors() {
+	const css = getComputedStyle(document.documentElement);
+	const rgb = v => { const h = css.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+	colors = {hi: rgb("--hi"), none: rgb("--none"), text: rgb("--text"), surface: rgb("--surface"), cat: [1, 2, 3, 4, 5, 6, 7, 8].map(i => rgb(`--c${i}`)), seq: [0, 1, 2, 3, 4].map(i => rgb(`--seq-${i}`))};
+}
+
+function seqColor(p) {
+	const x = Math.max(0, Math.min(1, p)) * 4, i = Math.min(3, Math.floor(x)), w = x - i, a = colors.seq[i], b = colors.seq[i + 1];
+	return [0, 1, 2].map(j => Math.round(a[j] + (b[j] - a[j]) * w));
+}
+
+const positions = () => view === "need" ? N[layout] : R[`${view}_${layout}`];
+const releaseOf = i => view === "need" ? N.row[i] : i;
+// Clusters and their labels are laid out for need statements on t-SNE only
+const clusterOK = () => view === "need" && layout === "tsne";
+
+function fit() {
+	const P = positions();
+	let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+	for (let i = 0; i < P.length; i += 2) {
+		if (Number.isNaN(P[i])) continue;
+		x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]);
+	}
+	// On wide screens, fit to the area right of the panel
+	const left = window.innerWidth > 900 ? $("top").offsetWidth + 32 : 0, w = window.innerWidth - left, h = window.innerHeight;
+	const scale = 0.9 * Math.min(w / (x1 - x0), h / (y1 - y0));
+	vs = {target: [(x0 + x1) / 2 - left / 2 / scale, (y0 + y1) / 2, 0], zoom: Math.log2(scale), minZoom: -10, maxZoom: 20};
+	deckgl.setProps({initialViewState: vs});
+}
+
+function render() {
+	if (!clusterOK() && color === "cluster") color = "ai";
+	document.querySelector("[data-color=cluster]").disabled = !clusterOK();
+	document.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === color));
+	const P = positions(), count = P.length / 2, bitOf = 1 << D.series.findIndex(s => s[0] === wave), L = LV[level];
+	// Class per point: 0 grey, 2 highlighted; drawn in that order
+	const idx = [], cls = new Float32Array(count), tally = [0, 0, 0], ctally = new Array(L.clusters.length).fill(0);
+	for (let i = 0; i < count; i++) {
+		const r = releaseOf(i), y = R.year[r];
+		if (y < from || y > to || Number.isNaN(P[2 * i])) continue;
+		const p = R.p_ai[r], m = R.waves[r];
+		cls[i] = color === "prob" ? (Number.isNaN(p) ? -1 : p) : color === "ai" ? (p >= 0.5 ? 2 : 0)
+			: color === "wave" ? (m & bitOf ? 2 : 0) : (picked < 0 || L.of[i] === picked ? 2 : 0);
+		if (color === "cluster") ctally[L.of[i]]++;
+		else if (color !== "prob") tally[cls[i]]++;
+		idx.push(i);
+	}
+	idx.sort((a, b) => cls[a] - cls[b]);
+	order = Uint32Array.from(idx);
+	const pos = new Float32Array(2 * order.length), col = new Uint8Array(4 * order.length);
+	order.forEach((i, j) => {
+		pos[2 * j] = P[2 * i]; pos[2 * j + 1] = P[2 * i + 1];
+		const c = cls[i];
+		const rgb = color === "prob" ? (c < 0 ? colors.none : seqColor(c)) : !c ? colors.none : color === "cluster" ? colors.cat[L.clusters[L.of[i]][4]] : colors.hi;
+		col.set([...rgb, color !== "prob" && c === 0 ? 150 : 210], 4 * j);
+	});
+	pointLayer = new deck.ScatterplotLayer({
+		id: "points",
+		data: {length: order.length, attributes: {getPosition: {value: pos, size: 2}, getFillColor: {value: col, size: 4}}},
+		radiusUnits: "pixels", getRadius: size, pickable: true, autoHighlight: true,
+		highlightColor: [...colors.text, 255],
+	});
+	drawLabels();
+
+	const unit = view === "need" ? "needs" : "releases", fmt = n => n.toLocaleString();
+	$("stats").textContent = `${fmt(order.length)} ${unit} shown, ${from}–${to}`;
+	$("scale").hidden = color !== "prob";
+	$("waverow").hidden = color !== "wave";
+	$("granrow").hidden = !clusterOK();
+	$("granval").textContent = `${L.k} clusters`;
+	$("clusters").hidden = color !== "cluster";
+	if (color === "cluster") $("clusters").innerHTML = L.clusters.map((c, j) => `<div data-c="${j}"${j === picked ? ' class="on"' : ""}><i style="--c:var(--c${c[4] + 1})"></i><span>${esc(c[0])}</span><b>${fmt(ctally[j])}</b></div>`).join("");
+	const label = D.series.find(s => s[0] === wave)[1];
+	const items = color === "ai" ? [["--hi", `AI (${fmt(tally[2])})`], ["--none", `not AI (${fmt(tally[0])})`]]
+		: color === "wave" ? [["--hi", `${label} (${fmt(tally[2])})`], ["--none", `no match (${fmt(tally[0])})`]]
+		: [];
+	$("legend").innerHTML = items.map(([c, t]) => `<span style="--c:var(${c})">${esc(t)}</span>`).join("");
+	$("about").textContent = ABOUT[view];
+}
+
+// Labels are placed largest cluster first; one that would overlap a placed label waits for more zoom
+function drawLabels() {
+	const L = LV[level], fs = L.k <= 16 ? 14 : 12, labels = [];
+	if (clusterOK() && labelsOn && vs) {
+		const px = 2 ** vs.zoom, w = $("map").clientWidth, h = $("map").clientHeight, boxes = [];
+		const ctx = (drawLabels.ctx ??= document.createElement("canvas").getContext("2d"));
+		ctx.font = `600 ${fs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+		for (const c of L.clusters) {
+			// Break long labels into two lines of similar length
+			const words = c[0].split(" ");
+			let text = c[0], best = Infinity;
+			if (text.length > 22) for (let j = 1; j < words.length; j++) {
+				const a = words.slice(0, j).join(" "), b = words.slice(j).join(" "), d = Math.abs(a.length - b.length);
+				if (d < best) { best = d; text = `${a}\n${b}`; }
+			}
+			const lines = text.split("\n"), bw = Math.max(...lines.map(t => ctx.measureText(t).width)) + 10, bh = lines.length * fs * 1.2 + 6;
+			const x = (c[1] - vs.target[0]) * px + w / 2, y = (c[2] - vs.target[1]) * px + h / 2;
+			const b = [x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2];
+			if (b[2] < 0 || b[0] > w || b[3] < 0 || b[1] > h || boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) continue;
+			boxes.push(b);
+			labels.push({text, x: c[1], y: c[2]});
+		}
+	}
+	deckgl.setProps({layers: [pointLayer, labels.length && new deck.TextLayer({
+		id: "labels", data: labels, getPosition: d => [d.x, d.y], getText: d => d.text,
+		getSize: fs, fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif", fontWeight: 600, characterSet: "auto", lineHeight: 1.2,
+		getColor: [...colors.text, 255], background: true, getBackgroundColor: [...colors.surface, 215], backgroundPadding: [4, 2],
+		updateTriggers: {getColor: colors.text, getBackgroundColor: colors.surface},
+	})]});
+}
+
+// Hover text: hover/NNN.js calls HOVER(shard, records), each record [header, product, users, what_it_is, needs, date, sender, url]
+const H = {}, pending = {};
+window.HOVER = (s, recs) => { H[s] = recs; };
+function load(s) {
+	return pending[s] ??= new Promise((ok, fail) => {
+		const el = document.createElement("script");
+		el.src = `hover/${String(s).padStart(3, "0")}.js`;
+		el.onload = ok;
+		el.onerror = fail;
+		document.head.append(el);
+	});
+}
+const recordOf = r => H[Math.floor(r / D.shard)]?.[r % D.shard];
+
+function showCard(i, x, y) {
+	const card = $("card"), r = releaseOf(i), rec = recordOf(r);
+	if (!rec) {
+		const s = Math.floor(r / D.shard);
+		card.innerHTML = `<span class="muted">Loading hover/${String(s).padStart(3, "0")}.js…</span>`;
+		load(s).then(() => { if (hovered === i) showCard(i, x, y); },
+			() => { if (hovered === i) card.innerHTML = `<span class="muted">hover/${String(s).padStart(3, "0")}.js not found next to this page</span>`; });
+	} else {
+		const [header, product, users, what, needs, date, sender] = rec, p = R.p_ai[r], k = view === "need" ? N.k[i] : -1;
+		const waves = D.series.filter((s, j) => R.waves[r] & (1 << j)).map(s => s[1]);
+		card.innerHTML = `<b>${esc(header)}</b><div class="muted">${esc(date)} · ${esc(sender)}</div>`
+			+ `<div><span class="k">Product</span> ${esc(product)}</div><div><span class="k">Users</span> ${esc(users)}</div>`
+			+ `<div><span class="k">What it is</span> ${esc(what)}</div>`
+			+ (view === "need" ? `<div><span class="k">Cluster</span> ${esc(LV[level].clusters[LV[level].of[i]][0])} <span class="k">(of ${LV[level].k})</span></div>` : "")
+			+ `<div class="k">Needs</div><ul>${needs.map((t, j) => `<li${j === k ? ' class="hl"' : ""}>${esc(t)}</li>`).join("") || "<li>none</li>"}</ul>`
+			+ `<div class="muted">P(AI) ${Number.isNaN(p) ? "n/a" : p.toFixed(2)} · ${waves.length ? esc(waves.join("; ")) : "no wave"}</div>`;
+	}
+	card.hidden = false;
+	const w = card.offsetWidth, h = card.offsetHeight;
+	card.style.left = `${Math.max(8, Math.min(x + 14, window.innerWidth - w - 8))}px`;
+	card.style.top = `${Math.max(8, Math.min(y + 14, window.innerHeight - h - 8))}px`;
+}
+
+readColors();
+const deckgl = new deck.Deck({
+	parent: $("map"),
+	views: new deck.OrthographicView(),
+	controller: true,
+	getCursor: ({isHovering}) => isHovering ? "pointer" : "grab",
+	onViewStateChange: ({viewState}) => { vs = viewState; cancelAnimationFrame(labelFrame); labelFrame = requestAnimationFrame(drawLabels); },
+	onHover: ({index, x, y}) => {
+		hovered = index >= 0 ? order[index] : -1;
+		if (hovered < 0) $("card").hidden = true;
+		else showCard(hovered, x, y);
+	},
+	onClick: ({index}) => {
+		const rec = index >= 0 && recordOf(releaseOf(order[index]));
+		if (rec && rec[7]) window.open(`https://www.prnewswire.com${rec[7]}`, "_blank", "noopener");
+	},
+});
+
+const segs = (attr, set) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => {
+	document.querySelectorAll(`[data-${attr}]`).forEach(o => o.setAttribute("aria-pressed", o === b));
+	set(b.dataset[attr]);
+});
+segs("view", v => { view = v; fit(); render(); });
+segs("layout", v => { layout = v; fit(); render(); });
+segs("color", v => { color = v; render(); });
+$("gran").max = LV.length - 1;
+$("gran").value = level;
+$("gran").oninput = e => { level = +e.target.value; picked = -1; render(); };
+$("labels").onchange = e => { labelsOn = e.target.checked; render(); };
+$("clusters").onclick = e => { const d = e.target.closest("[data-c]"); if (d) { picked = picked === +d.dataset.c ? -1 : +d.dataset.c; render(); } };
+for (const [k, label, n] of D.series) $("wave").add(new Option(`${label} (${n.toLocaleString()} releases)`, k));
+$("wave").value = wave;
+$("wave").onchange = e => { wave = e.target.value; render(); };
+for (let y = D.years[0]; y <= D.years[1]; y++) { $("from").add(new Option(y, y)); $("to").add(new Option(y, y)); }
+$("from").value = from; $("to").value = to;
+$("from").onchange = e => { from = +e.target.value; if (from > to) $("to").value = to = from; render(); };
+$("to").onchange = e => { to = +e.target.value; if (to < from) $("from").value = from = to; render(); };
+size = D.n > 50000 ? 1.5 : 2;
+$("size").value = size;
+$("size").onchange = e => { size = +e.target.value; render(); };
+const src = D.source || {};
+$("source").textContent = `${D.n.toLocaleString()} releases · needs ${src.prompt || ""} (${(src.runs || []).join(", ")}) · embedding ${(src.embedding || "").replace("__", "/")} · AI model ${src.ai_model || ""}, AI at P ≥ 0.5 · click a point to open the release`;
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); render(); });
+fit();
+render();
+</script>
+</body>
+</html>

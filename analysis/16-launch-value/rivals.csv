@@ -1,0 +1,61 @@
+side,outcome,spec,term,n,b,se,t
+own,R,year x size,isolation,8747,-2.062,2.21,-0.9329
+own,R,year x size,differentiation,8747,3.907,2.11,1.852
+own,R,+ stock,isolation,8555,-2.619,2.467,-1.061
+own,R,+ stock,differentiation,8555,2.313,2.117,1.093
+own,z,year x size,isolation,8747,-0.01145,0.01051,-1.089
+own,z,year x size,differentiation,8747,0.01914,0.01001,1.911
+own,z,+ stock,isolation,8555,-0.01067,0.01224,-0.8715
+own,z,+ stock,differentiation,8555,0.01744,0.01086,1.606
+own,abs_z,year x size,isolation,8747,-0.004704,0.007361,-0.6391
+own,abs_z,year x size,differentiation,8747,0.003309,0.006615,0.5002
+own,abs_z,+ stock,isolation,8555,-0.01125,0.008714,-1.291
+own,abs_z,+ stock,differentiation,8555,-0.001222,0.007152,-0.1709
+rivals,rival_R,year x size,isolation,4605,2.997,3.108,0.9644
+rivals,rival_R,year x size,differentiation,4605,0.9019,2.876,0.3136
+rivals,rival_R,year x size,z,4605,31.65,3.482,9.088
+rivals,rival_R,year x size,lrivals,4605,3.517,3.542,0.9929
+rivals,rival_R,year x size,isolation:z,4605,4.552,3.505,1.299
+rivals,rival_R,year x size,differentiation:z,4605,-5.359,2.737,-1.958
+rivals,rival_R,+ stock,isolation,4436,1.125,3.627,0.3101
+rivals,rival_R,+ stock,differentiation,4436,1.093,3.29,0.3323
+rivals,rival_R,+ stock,z,4436,31.99,3.778,8.469
+rivals,rival_R,+ stock,lrivals,4436,1.135,3.721,0.3051
+rivals,rival_R,+ stock,isolation:z,4436,5.41,3.66,1.478
+rivals,rival_R,+ stock,differentiation:z,4436,-4.897,2.818,-1.738
+rivals,rival_z,year x size,isolation,4605,0.02792,0.01603,1.742
+rivals,rival_z,year x size,differentiation,4605,0.01495,0.01373,1.088
+rivals,rival_z,year x size,z,4605,0.1869,0.01899,9.844
+rivals,rival_z,year x size,lrivals,4605,0.01081,0.01674,0.6458
+rivals,rival_z,year x size,isolation:z,4605,0.02989,0.01837,1.627
+rivals,rival_z,year x size,differentiation:z,4605,-0.02684,0.01344,-1.997
+rivals,rival_z,+ stock,isolation,4436,0.01902,0.01836,1.036
+rivals,rival_z,+ stock,differentiation,4436,0.02042,0.01619,1.261
+rivals,rival_z,+ stock,z,4436,0.1887,0.02085,9.051
+rivals,rival_z,+ stock,lrivals,4436,0.009302,0.01878,0.4953
+rivals,rival_z,+ stock,isolation:z,4436,0.03509,0.01958,1.792
+rivals,rival_z,+ stock,differentiation:z,4436,-0.02294,0.01433,-1.602
+rivals,placebo_R,year x size,isolation,4632,1.278,2.998,0.4265
+rivals,placebo_R,year x size,differentiation,4632,-0.1675,2.487,-0.06733
+rivals,placebo_R,year x size,z,4632,6.324,3.183,1.987
+rivals,placebo_R,year x size,lrivals,4632,-1.795,3.952,-0.4543
+rivals,placebo_R,year x size,isolation:z,4632,4.103,2.756,1.489
+rivals,placebo_R,year x size,differentiation:z,4632,-3.312,2.877,-1.151
+rivals,placebo_R,+ stock,isolation,4466,0.4045,3.876,0.1044
+rivals,placebo_R,+ stock,differentiation,4466,-1.25,2.79,-0.4481
+rivals,placebo_R,+ stock,z,4466,3.912,3.414,1.146
+rivals,placebo_R,+ stock,lrivals,4466,-2.964,4.512,-0.6569
+rivals,placebo_R,+ stock,isolation:z,4466,1.943,3.048,0.6374
+rivals,placebo_R,+ stock,differentiation:z,4466,-2.371,3,-0.7905
+rivals,placebo_z,year x size,isolation,4632,-0.00255,0.01404,-0.1816
+rivals,placebo_z,year x size,differentiation,4632,-0.003789,0.01248,-0.3037
+rivals,placebo_z,year x size,z,4632,0.02329,0.01403,1.66
+rivals,placebo_z,year x size,lrivals,4632,-0.02314,0.01746,-1.325
+rivals,placebo_z,year x size,isolation:z,4632,0.02555,0.01225,2.086
+rivals,placebo_z,year x size,differentiation:z,4632,-0.007329,0.01251,-0.586
+rivals,placebo_z,+ stock,isolation,4466,-0.004498,0.01791,-0.2512
+rivals,placebo_z,+ stock,differentiation,4466,-0.007906,0.01399,-0.5652
+rivals,placebo_z,+ stock,z,4466,0.01233,0.01542,0.7993
+rivals,placebo_z,+ stock,lrivals,4466,-0.02782,0.01958,-1.421
+rivals,placebo_z,+ stock,isolation:z,4466,0.01306,0.01421,0.9193
+rivals,placebo_z,+ stock,differentiation:z,4466,-0.001137,0.01306,-0.08709

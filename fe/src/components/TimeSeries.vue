@@ -159,7 +159,7 @@ const options = computed(() => ({
 <style scoped>
 .chart {
 	margin: 0;
-	padding: var(--space-4) var(--space-5) var(--space-5);
+	padding: 14px var(--space-4);
 }
 .chart__head {
 	display: flex;
@@ -168,48 +168,49 @@ const options = computed(() => ({
 	align-items: flex-start;
 	justify-content: space-between;
 }
-.chart__head p { margin: var(--space-1) 0 0; }
+.chart__head p { margin: 2px 0 0; }
 .chart__controls {
-	display: flex;
-	gap: 2px;
-	padding: 2px;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-2);
-	background: var(--surface-sunk);
+	display: inline-flex;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	overflow: hidden;
 }
 .grain {
-	padding: 4px 11px;
+	padding: 4px 10px;
 	border: 0;
-	border-radius: var(--radius-1);
-	background: none;
-	font-size: var(--text-sm);
+	background: var(--surface);
+	font-family: var(--mono);
+	font-size: 12px;
 	color: var(--ink-2);
 	cursor: pointer;
 }
-.grain--on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.grain + .grain { border-left: 1px solid var(--border-strong); }
+.grain:hover { background: var(--surface-sunk); }
+.grain--on, .grain--on:hover { background: var(--ink); color: var(--surface); }
 
 .legend {
 	display: flex;
-	gap: var(--space-4);
-	margin: var(--space-3) 0 0;
+	gap: 20px;
+	margin: 14px 0 0;
 	padding: 0;
 	list-style: none;
 	font-size: var(--text-sm);
 	color: var(--ink-2);
 }
 .legend li { display: flex; align-items: center; gap: var(--space-2); }
-.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch { width: 10px; height: 10px; display: inline-block; }
 
-.chart__canvas { height: 300px; margin-top: var(--space-4); position: relative; }
+.chart__canvas { height: 300px; margin-top: var(--space-3); position: relative; }
 .chart__skeleton { height: 100%; }
 .empty { display: grid; place-items: center; height: 100%; text-align: center; }
 
-.table { margin-top: var(--space-4); }
-.table summary { cursor: pointer; color: var(--ink-2); }
-.table__scroll { max-height: 280px; overflow: auto; margin-top: var(--space-3); }
+.table { margin-top: var(--space-3); }
+.table summary { cursor: pointer; color: var(--ink-2); font-weight: 500; }
+.table__scroll { max-height: 280px; overflow: auto; margin: var(--space-3) calc(-1 * var(--space-4)) 0; }
 table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-th, td { text-align: left; padding: 5px var(--space-3); border-bottom: 1px solid var(--border); }
+th, td { text-align: left; padding: 5px var(--space-4); border-bottom: 1px solid var(--grid); }
 td { text-align: right; }
-thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-muted); font-weight: 600; }
+tbody th { font-family: var(--mono); font-weight: 400; }
+thead th { position: sticky; top: 0; background: var(--surface-sunk); border-bottom-color: var(--border); }
 thead th + th { text-align: right; }
 </style>

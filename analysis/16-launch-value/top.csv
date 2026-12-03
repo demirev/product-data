@@ -1,0 +1,151 @@
+list,rank,date,ticker,sender,header,R,z,mktcap,value
+value_high,1,2026-06-26,LLY,eli-lilly-and-company,"Lilly launches ""The Memory Radio Station"" across Europe, inviting the public to visually reconstruct fading memories through GenAI",7.86,3.66,1030387.3,5670.436
+value_high,2,2021-12-01,MSFT,microsoft-corp.,Introducing Microsoft Teams Essentials,0.96,1.09,2949107.8,5052.263
+value_high,3,2025-11-05,MSFT,microsoft-corp.,Pantone and Microsoft unite to enhance creative exploration through AI,-1.74,-2.01,3822694.9,4778.063
+value_high,4,2026-02-23,LLY,eli-lilly-and-company,"Zepbound (tirzepatide), the most prescribed weight management medication in 2025, now available in multi-dose KwikPen",5.88,2.74,923996.5,4608.241
+value_high,5,2020-06-11,MSFT,microsoft-corporation,Adaptive Biotechnologies and Microsoft launch groundbreaking ImmuneCODE database to share populationwide immune response to the COVID-19 virus,0.4,0.29,1856634.0,4527.884
+value_high,6,2025-10-13,ORCL,oracle,Oracle and Duality Deliver Privacy-First AI to Government and Defense Customers,3.6,1.42,832508.5,4276.882
+value_high,7,2025-10-09,ORCL,oracle,Oracle Intelligent Communications Orchestration Network Makes It Easier to Connect Critical AI and Cloud Services,3.35,1.32,820203.9,4171.115
+value_high,8,2025-10-28,ORCL,oracle,"Oracle Empowers Banks to Unlock New Opportunities in Tokenization, Settlement, and Digital Assets",-0.47,-0.18,799658.3,3490.311
+value_high,9,2026-03-16,LLY,eli-lilly-and-company,Lilly's EBGLYSS (lebrikizumab-lbkz) is the first and only selective IL-13 inhibitor to deliver positive Phase 3 outcomes in patients aged six months to 18 years with moderate-to-severe atopic dermatitis,-0.61,-0.28,901626.9,3292.095
+value_high,10,2026-07-31,JPM,j.p.-morgan-asset-management,"J.P. Morgan Asset Management Launches JPMorgan U.S. Large Cap Value Plus ETF (JLVP), Bringing Its Extension Strategy Expertise to an ETF",-0.45,-0.36,904869.6,1934.928
+value_high,11,2025-12-11,JPM,j.p.-morgan-asset-management,J.P. Morgan Asset Management Unveils New JPMorgan 100% U.S. Treasury Securities Money Market ETF (JMMF),2.11,2.01,844200.7,1904.63
+value_high,12,2026-03-19,JPM,j.p.-morgan-asset-management,J.P. Morgan Debuts Equity Premium Yield ETFs ROCY and ROCQ on Nasdaq,0.33,0.26,752948.9,1711.883
+value_high,13,2026-09-22,PANW,"palo-alto-networks,-inc.",Palo Alto Networks Delivers Anthropic's Mythos and OpenAI's GPT-5.6 to Customers with Unit 42 Continuous Frontier AI Defense,0.77,0.24,295049.6,1700.671
+value_high,14,2026-05-05,JNJ,johnson-&-johnson,Johnson & Johnson investigational co-antibody therapy JNJ-4804 shows potential to raise the bar for clinical efficacy in treating refractory inflammatory bowel disease,-0.2,-0.12,523636.5,1571.648
+value_high,15,2020-10-21,PYPL,"paypal-holdings,-inc.","PayPal Launches New Service Enabling Users to Buy, Hold and Sell Cryptocurrency",5.69,2.81,294727.8,1396.177
+value_high,16,2026-07-17,ABBV,abbvie,"Allergan Aesthetics receives approval for Boey® (trenibotulinumtoxinE), for use in Europe: the first and only rapid-onset, short-duration neurotoxin for the temporary improvement of frown lines in adult patients",1.03,0.6,436078.6,1395.581
+value_high,17,2020-02-25,JNJ,johnson-&-johnson,"Johnson & Johnson Launches Heartline™, the First-of-its-Kind, Virtual Study Designed to Explore if a New iPhone App and Apple Watch Can Help Reduce the Risk of Stroke",2.17,1.72,478152.5,1257.229
+value_high,18,2021-10-28,BAC,bank-of-america-corporation,BofA Launches Account Validation To Assist Clients With Fraud Prevention,0.61,0.43,470320.9,1229.07
+value_high,19,2021-06-30,PYPL,"paypal-holdings,-inc.",PayPal Brings PayPal Zettle to the U.S. -- Its Digital In-Person and Omnichannel Solution,-0.52,-0.3,408626.9,1215.57
+value_high,20,2021-08-23,PYPL,"paypal-holdings,-inc.","PayPal Launches the Ability to Buy, Hold and Sell Cryptocurrency in the UK",0.59,0.34,381089.1,1208.112
+value_high,21,2026-01-29,ABBV,abbvie,AbbVie Launches Love in Mind™ to Spotlight the Emotional Impact of Migraine on Romantic Relationships,1.0,0.58,374972.5,1198.201
+value_high,22,2025-04-04,JNJ,johnson-&-johnson,TREMFYA® (guselkumab) is the first and only IL-23 inhibitor to significantly reduce both the signs and symptoms and the progression of structural damage in adults living with active psoriatic arthritis,1.74,1.09,384785.3,1196.03
+value_high,23,2026-07-14,ABBV,abbvie,SkinMedica® Deepens Commitment to Regenerative Science with Continued Investment in Research and Development,-1.65,-0.96,425124.8,1165.579
+value_high,24,2026-01-26,HD,the-home-depot,The Home Depot Launches Material List Builder AI to Help Pros Save Time by Building Complete Job Lists Within Minutes,0.21,0.12,370677.6,1160.776
+value_high,25,2026-01-06,CAT,caterpillar-inc.,Caterpillar Introduces Cat AI Assistant,0.54,0.23,278132.4,1158.831
+value_low,1,2013-08-22,ICE,intercontinentalexchange,"ICE Link and Cetip Launch Post-Trade Solution for the Brazilian Bond Market; Brings Efficiency, Standardization and Operational Risk Mitigation",1.21,1.21,0.0,0.0
+value_low,2,2026-03-04,DRCT,direct-digital-holdings,"Orange 142 Launches Ignition+, an Integrated, AI-Enabled Programmatic Media Solution Focused on Transparency and Efficiency",2.29,0.21,0.3,0.006
+value_low,3,2026-03-26,HCTI,"healthcare-triangle,-inc.","Healthcare Triangle, Inc. Launches Agentic AI Agent for Healthcare Services",-3.01,-0.29,0.3,0.006
+value_low,4,2018-07-19,PAHC,phibro-animal-health-corporation,"New Mobile App Helps Dairy Producers Track Trends, Maximize Performance",-1.4,-0.76,2.5,0.007
+value_low,5,2023-03-09,MYSZ,my-size-inc.,MySizeID for Pets: MySize to Launch AI-Driven Sizing Solution for $5 Billion Pet Clothing Market,-8.61,-1.57,2.3,0.019
+value_low,6,2026-04-14,HOLO,microcloud-hologram-inc.,MicroCloud Hologram Inc. Releases Hybrid Quantum-Classical Three-Dimensional Object Technology for Multi-Channel Quantum Convolutional Neural Networks,1.29,0.3,2.6,0.02
+value_low,7,2024-10-31,SNES,"senestech,-inc.",Evolve™ Registered in Hong Kong; Offering a Revolutionary Non-Lethal Rodent Control Solution,-2.8,-0.32,1.6,0.023
+value_low,8,2026-01-02,HOLO,microcloud-hologram-inc.,MicroCloud Hologram Inc. Launches Q-DPC Accelerator: Quantum-Empowered Density Peak Clustering's Strategy Evaluation Performance Leap Solution,4.74,1.1,3.5,0.029
+value_low,9,2026-01-08,HOLO,microcloud-hologram-inc.,MicroCloud Hologram Inc. Builds the Industry's First Multi-FPGA Quantum Fourier Transform Simulation Solution,2.06,0.48,3.9,0.031
+value_low,10,2023-09-13,BLNE,beeline,Beeline launches two products to address previously unmet extended workforce challenges,-0.12,-0.01,1.9,0.032
+value_low,11,2024-05-16,ECHO,echostar-corporation,DISH TV and Hughes Debut First Bundled Service Offering to Enhance Connectivity and Entertainment Across Rural America,-1.74,-0.42,4.9,0.034
+value_low,12,2021-06-23,ILLR,triller,"Triller and Dr Pepper Take ""Zero G"" Flight To Launch New Dr Pepper Zero Sugar",0.12,0.14,27.8,0.041
+value_low,13,2024-08-26,ECHO,echostar-corporation,Boost Mobile is Now the Official Wireless Provider for University of Colorado and Offering a New Boost-Exclusive Coach Prime Device - the moto g 5G Coach Prime,2.08,0.5,5.4,0.042
+value_low,14,2024-02-06,ATXG,addentax-group-corp.,"Addentax Group Corp. is Launching ""Tourism-As-A-Service"" Platform with Artificial Intelligence and Block-Chain Tools to Incubate Local and Overseas Pan-Entertainment and Tourism Services",0.53,0.11,4.8,0.042
+value_low,15,2015-11-19,USAU,dataram-corporation,Dataram Introduces Low Cost Memory Solution,-2.64,-0.51,5.0,0.043
+value_low,16,2024-07-17,ECHO,echostar-corporation,"Boost Mobile - the Newest Wireless Carrier - Launches New State-of-the-Art Nationwide 5G Network, Plans and Branding",1.7,0.41,5.7,0.043
+value_low,17,2024-09-30,SCKT,"socket-mobile,-inc.","Socket Mobile Expands XtremeScan Family, Now Compatible with iPhone 16",-1.26,-0.43,9.0,0.044
+value_low,18,2025-10-08,SCKT,"socket-mobile,-inc.","Socket Mobile Introduces CaptureSDK 2.0, Foundational Software for Next-Generation Data Capture Products",1.36,0.43,8.1,0.047
+value_low,19,2023-12-13,SCKT,"socket-mobile,-inc.",Socket Mobile Announces its SocketScan S550 NFC Mobile Wallet Reader is Apple VAS Certified,-0.51,-0.16,8.9,0.048
+value_low,20,2022-12-13,MYSZ,my-size-inc.,"MySize's New Smart Catalogue SaaS Product Delivers Data to Optimize Fashion Design--Now Piloted with Top-Tier Global Fashion Brands Desigual, El Ganso, and Silbon",2.47,0.46,4.9,0.049
+value_low,21,2026-08-05,SNES,"senestech,-inc.",SenesTech Adds Assessment Services to Help B2B Customers Better Understand Rodent Infestations,-2.2,-0.46,8.8,0.071
+value_low,22,2024-11-13,SOBR,"sobr-safe,-inc.",SOBRsafe Releases Real-Time Alcohol Detection Wristband with Premium Updates,-4.68,-0.18,1.6,0.071
+value_low,23,2021-11-29,HYPR,hyperfine-inc,"Hyperfine Receives FDA Clearance for Deep Learning Portable MRI, Defining the Future of Life-Saving Diagnostics",-0.11,-0.06,22.1,0.074
+value_low,24,2026-05-14,IQST,iqstel,IQST - IQSTEL Launches IQSTEL Digital Services Subsidiary and Appoints Jorge Enrique Becerra as CEO,2.39,0.35,6.2,0.076
+value_low,25,2026-04-23,HCTI,"healthcare-triangle,-inc.","Healthcare Triangle, Inc. Launches AI-Driven Digital Self-Care Therapy Platform ""ZoraNex"" to address the $450B Global Mental Health Market",-8.89,-0.86,4.7,0.079
+reaction_high,1,2021-11-08,PPSI,"pioneer-power-solutions,-inc.","Pioneer Power Launches E-Boost© - Smart, Mobile EV Charging Solutions",219.91,13.98,33.7,3.569
+reaction_high,2,2012-03-19,RCON,"recon-technology,-ltd.",Recon Technology Introduces Baker Hughes Frac-Point(TM) System to Sinopec,167.47,9.36,23.3,1.92
+reaction_high,3,2021-11-19,GTEC,greenland-technologies-holding-corporation,Greenland Launches 2nd Electric Industrial Vehicle Line: The GEL-1800 Electric Wheeled Front Loader,89.64,8.74,70.5,3.145
+reaction_high,4,2018-06-14,ETSY,"etsy,-inc.","Etsy Introduces New Tools and Packages for Sellers, Revises Transaction Fee Structure",26.0,8.65,5053.8,65.476
+reaction_high,5,2014-01-22,SMCI,"super-micro-computer,-inc.",Supermicro® Shipping Complete Line of A+ G34 Server Solutions Optimized for New Low Power AMD Opteron™ 6338P/6370P Processors,24.1,8.24,1076.0,13.031
+reaction_high,6,2020-07-27,SCKT,"socket-mobile,-inc.",Socket Mobile Launches DuraSled for XCover Pro,51.33,8.08,10.9,0.283
+reaction_high,7,2017-04-12,NBIX,"neurocrine-biosciences,-inc.",Neurocrine Announces FDA Approval of INGREZZA™ (valbenazine) Capsules as the First and Only Approved Treatment for Adults with Tardive Dyskinesia (TD) (with multimedia),25.32,7.98,4746.3,60.77
+reaction_high,8,2016-01-20,SYNA,synaptics-incorporated,"Synaptics Unveils Tiny Footprint, Low Power Touch Controller for Small Screens",27.87,7.86,3015.9,42.654
+reaction_high,9,2025-07-17,LCID,lucid-group,"Lucid, Nuro y Uber se asocian en un programa de robotaxi autónomo de nueva generación",35.63,7.84,7035.7,127.255
+reaction_high,10,2019-06-10,VUZI,vuzix-corporation,Vuzix and NNTC Announce the World's First Fully Autonomous AI-Powered Face Recognition System Integrated on Smart Glasses,44.86,7.82,70.6,1.608
+reaction_high,11,2025-12-31,VNDA,vanda-pharmaceuticals-inc.,Vanda Pharmaceuticals Announces FDA Approval of NEREUS™ (tradipitant) for the Prevention of Vomiting Induced by Motion: A Historic Scientific Milestone in the Prevention of Motion Sickness,26.2,7.77,415.4,5.537
+reaction_high,12,2021-04-01,UTHR,united-therapeutics-corporation,United Therapeutics Announces FDA Approval and Launch of Tyvaso® for the Treatment of Pulmonary Hypertension Associated with Interstitial Lung Disease,13.91,7.32,8853.0,63.516
+reaction_high,13,2024-11-25,SMTK,"smartkem,-inc.","Smartkem and AUO Partner to Develop a New Generation of Rollable, Transparent MicroLED Displays USA - English APAC - English",69.35,6.12,5.8,0.221
+reaction_high,14,2025-10-23,DOV,dover,Dover Fueling Solutions Introduces Wayne PWR DC Fast Chargers with NACS Cable Option to Enhance the EV Charging Experience,7.53,6.11,22988.3,94.318
+reaction_high,15,2020-06-16,LLY,eli-lilly-and-company,"FDA approves Lyumjev™ (insulin lispro-aabc injection), Lilly's new rapid-acting insulin",13.76,5.74,168355.4,1292.175
+reaction_high,16,2014-01-28,WAT,waters-corporation,Waters Introduces UPLC System for nano- to Microscale Separations - the ACQUITY UPLC M-Class System,6.7,5.68,11914.6,44.767
+reaction_high,17,2019-08-07,HAPN,lendingclub,LendingClub Launches Select Plus Platform,13.94,5.57,1427.1,11.238
+reaction_high,18,2022-01-10,JAZZ,jazz-pharmaceuticals-plc,"Jazz Pharmaceuticals Announces Vision 2025 to Deliver Sustainable Growth and Enhanced Value to Drive Transformation to Innovative, Global Biopharmaceutical Leader",9.1,5.04,9091.8,48.782
+reaction_high,19,2017-09-27,HUBS,hubspot,"HubSpot Announces Free Conversations Tool for Multi-Channel, One-to-One Communication at Scale",10.77,5.03,3508.8,22.308
+reaction_high,20,2021-08-05,DDOG,"datadog,-inc.",Datadog Launches Cloud Security Platform to Provide Security Teams with Unprecedented Observability Capabilities,14.63,4.99,42061.9,364.828
+reaction_high,21,2022-05-09,NWL,newell-brands,Yankee Candle Celebrates All Expressions of Love with New Love is Love Collection,11.12,4.93,10227.3,67.798
+reaction_high,22,2021-03-09,CMG,"chipotle-mexican-grill,-inc.",Chipotle Launches New Hand-Crafted Quesadilla As Its First Customizable Digital-Only Entree,5.51,4.72,44642.2,149.757
+reaction_high,23,2024-10-08,CNVS,cineverse-corp.,"Cineverse Launches cineSearch For Public Preview, Revolutionizing Content Discovery",25.79,4.33,16.3,0.267
+reaction_high,24,2025-06-11,PLAY,dave-&-buster’s,"DAVE & BUSTER'S DEBUTS TECH-POWERED LEADERBOARD THAT LETS PLAYERS COMPETE NATIONWIDE FOR TOP SCORES, BRAGGING RIGHTS AND HUGE PRIZES",18.03,4.28,894.5,10.332
+reaction_high,25,2025-04-03,MDLZ,mondelēz-international,"CLIF BAR Launches New Caffeinated Collection, Helping Provide Sustained Energy with a Kick of Caffeine",7.6,4.26,85540.8,417.79
+reaction_low,1,2018-10-09,BLKB,blackbaud,"Blackbaud Announces Cloud Solution for Higher Education, Enabling Institutions to Manage the Complete Student Lifecycle",-13.89,-7.85,5607.2,8.857
+reaction_low,2,2019-10-03,GPRO,"gopro,-inc.","Camera, Lights, Action! GoPro Introduces HERO8 BLACK, Mods and MAX - Redefining What's Possible with a Camera",-19.83,-7.11,940.8,2.472
+reaction_low,3,2023-09-11,RTX,rtx,RTX begins fabrication of 1MW generator for Air Force Research Laboratory,-8.54,-6.81,128388.7,155.079
+reaction_low,4,2019-02-15,MAT,"mattel,-inc.",Fisher-Price® Re-launches Rescue Heroes® Brand For Today's Kids and Families,-19.36,-6.17,7355.6,23.359
+reaction_low,5,2021-02-03,QLYS,"qualys,-inc.",Qualys Introduces SaaS Detection and Response to Manage the Security Posture and Risk of the SaaS Application Stack,-12.67,-5.81,6610.7,15.001
+reaction_low,6,2023-03-09,STGW,stagwell-inc.,"Stagwell's (STGW) Instrument Assists the Launch of Giant Steps, Gamified K-12 Digital Learning Experience from GoGuardian",-20.68,-5.72,1154.1,4.372
+reaction_low,7,2016-02-03,MDLZ,mondelēz-international,"belVita Introduces A New Way To Get Ahead, With A Fake British Accent",-7.08,-5.27,89430.4,130.717
+reaction_low,8,2025-04-09,DGX,quest-diagnostics,Quest Diagnostics Launches New AD-Detect™ Blood Test to Aid in Confirming Alzheimer's Disease,-7.84,-5.02,17734.3,30.666
+reaction_low,9,2012-01-10,GT,goodyear,Goodyear Provides Prototype Tires to Two Concept Chevrolets,-9.18,-5.01,5236.1,10.646
+reaction_low,10,2022-07-28,PEGA,pegasystems-inc.,Pega Introduces Pega Launchpad to Empower Users to Build and Monetize New B2B SaaS Apps,-16.63,-4.92,4287.5,16.208
+reaction_low,11,2017-02-16,MDLZ,mondelēz-international,New TEDDY Soft Bakes Help Inspire Playful Discovery at Snack Time,-4.7,-4.74,92035.6,103.416
+reaction_low,12,2020-12-02,CRM,salesforce,Salesforce Introduces Einstein Automate: Increase the Speed of Work With End-to-End Intelligent Workflow Automation,-8.73,-4.67,274672.4,195.302
+reaction_low,13,2020-12-02,CRM,salesforce,Introducing Salesforce Hyperforce,-8.73,-4.67,274672.4,195.302
+reaction_low,14,2020-12-02,CRM,salesforce,"Salesforce Introduces Service Cloud Workforce Engagement to Help Contact Centers Thrive in an All-Digital, Work-from-Anywhere World",-8.73,-4.67,274672.4,195.302
+reaction_low,15,2018-11-14,CAG,"conagra-brands,-inc.",EVOL® Foods Launches Line Of Functional Nutrition Bowls And Expands Its Popular Morning Lineup,-6.56,-4.67,17675.7,28.336
+reaction_low,16,2011-08-31,T,at&t-inc.,New HTC Jetstream™ Tablet Available Exclusively to AT&T Customers,-4.29,-4.63,251256.5,266.464
+reaction_low,17,2020-03-17,HON,honeywell,Honeywell Forge Analytics Platform To Help Business Aviation Operators Increase Efficiency And Cut Costs,-7.96,-4.61,119893.0,237.755
+reaction_low,18,2012-10-01,WEN,wendy's,Wendy's Bacon Portabella Melt Offers Craveable Tastes that Make You Melt,-6.44,-4.4,2482.2,4.248
+reaction_low,19,2017-09-15,SMCI,"super-micro-computer,-inc.",Supermicro Launches Petabyte Scale 1U Server and JBOF,-7.66,-4.31,1614.9,1.124
+reaction_low,20,2017-09-15,SMCI,"super-micro-computer,-inc.",Supermicro bringt 1U Server und JBOF im Petabyte-Bereich auf den Markt,-7.66,-4.31,1614.9,1.124
+reaction_low,21,2017-09-15,SMCI,"super-micro-computer,-inc.",Supermicro lance un serveur 1U et un JBOF à l'échelle d'un pétaoctet,-7.66,-4.31,1614.9,1.124
+reaction_low,22,2019-05-22,QCOM,"qualcomm-technologies,-inc.",Qualcomm and EE Bring 5G to the UK with the Launch of the First Commercial 5G Service,-10.55,-4.24,119036.7,350.657
+reaction_low,23,2026-06-11,PTC,ptc-inc.,"PTC Launches PTC Orbit, an AI-Powered As-Maintained System of Intelligence for Manufacturers",-14.06,-4.19,15138.2,60.414
+reaction_low,24,2020-03-18,AVTR,avantor,Avantor® Launches New Protein A Chromatography Resin - PROchievA - that Provides Supply Chain Flexibility and Improves Downstream Purification Performance for Monoclonal Antibodies (mAbs) Production,-12.32,-4.1,7132.9,25.634
+reaction_low,25,2018-05-15,TMO,thermo-fisher-scientific,New Two-In-One Instrument Simplifies Flow Data Control in Oil and Gas Operations,-3.14,-4.0,112153.6,106.38
+reaction_high_large,1,2025-10-23,DOV,dover,Dover Fueling Solutions Introduces Wayne PWR DC Fast Chargers with NACS Cable Option to Enhance the EV Charging Experience,7.53,6.11,22988.3,94.318
+reaction_high_large,2,2020-06-16,LLY,eli-lilly-and-company,"FDA approves Lyumjev™ (insulin lispro-aabc injection), Lilly's new rapid-acting insulin",13.76,5.74,168355.4,1292.175
+reaction_high_large,3,2014-01-28,WAT,waters-corporation,Waters Introduces UPLC System for nano- to Microscale Separations - the ACQUITY UPLC M-Class System,6.7,5.68,11914.6,44.767
+reaction_high_large,4,2022-01-10,JAZZ,jazz-pharmaceuticals-plc,"Jazz Pharmaceuticals Announces Vision 2025 to Deliver Sustainable Growth and Enhanced Value to Drive Transformation to Innovative, Global Biopharmaceutical Leader",9.1,5.04,9091.8,48.782
+reaction_high_large,5,2021-08-05,DDOG,"datadog,-inc.",Datadog Launches Cloud Security Platform to Provide Security Teams with Unprecedented Observability Capabilities,14.63,4.99,42061.9,364.828
+reaction_high_large,6,2022-05-09,NWL,newell-brands,Yankee Candle Celebrates All Expressions of Love with New Love is Love Collection,11.12,4.93,10227.3,67.798
+reaction_high_large,7,2021-03-09,CMG,"chipotle-mexican-grill,-inc.",Chipotle Launches New Hand-Crafted Quesadilla As Its First Customizable Digital-Only Entree,5.51,4.72,44642.2,149.757
+reaction_high_large,8,2025-04-03,MDLZ,mondelēz-international,"CLIF BAR Launches New Caffeinated Collection, Helping Provide Sustained Energy with a Kick of Caffeine",7.6,4.26,85540.8,417.79
+reaction_high_large,9,2024-11-19,SMCI,"super-micro-computer,-inc.",Supermicro Showcases Largest Portfolio of HPC-Optimized Multi-Node Systems at SuperComputing 2024 USA - English BRAZIL - Portuguese India - Hindi India - English APAC - Traditional Chinese Korea - 한국어 USA - Nederlands Japan - Japanese,30.88,4.23,12945.3,257.735
+reaction_high_large,10,2013-01-03,ABT,abbott,Abbott Announces FDA Approval and U.S. Launch of Next-Generation XIENCE Xpedition™ Drug Eluting Stent System,4.03,4.21,145930.8,380.194
+reaction_high_large,11,2021-10-12,HUBS,hubspot,HubSpot Launches New Payments Solution to Help Customers Deliver a Better Buying Experience,11.31,4.17,38130.1,140.045
+reaction_high_large,12,2021-10-12,HUBS,hubspot,"HubSpot Introduces a More Customizable, More Connected, More Customer-Centric CRM Platform at INBOUND 2021",11.31,4.17,38130.1,140.045
+reaction_high_large,13,2020-03-25,DOV,dover,Rotary Lift's New ARO22 High-Capacity Alignment Lift Provides Flexible Repair Options,6.33,4.0,13416.8,56.441
+reaction_high_large,14,2025-09-10,DLR,digital-realty-trust,Digital Realty Launches Innovation Lab to Accelerate AI and Hybrid Cloud Implementation,5.75,3.88,55925.4,217.666
+reaction_high_large,15,2011-10-04,F,ford-motor-company,Fuel Efficiency Boost: All-New Ford Escape Boasts New EcoBoost Engines; C-MAX Hybrid Mileage 25 Percent Better,5.39,3.79,50967.6,188.339
+reaction_high_large,16,2026-02-04,DD,dupont,DuPont Expands Dairy Reverse Osmosis Portfolio with Mesh Wrapped FilmTec™ MXP RO-8038-FF Element,6.07,3.77,18414.7,76.922
+reaction_high_large,17,2023-04-24,MDT,medtronic-plc,FDA Approves Medtronic MiniMed™ 780G System - World's First Insulin Pump with Meal Detection Technology* Featuring 5-Minute Auto Corrections†§,4.51,3.76,120517.6,374.943
+reaction_high_large,18,2017-08-31,SWK,black+decker,BLACK+DECKER™ Introduces POWERSERIES™ Pro Cordless Vacuums,2.42,3.73,28118.6,47.079
+reaction_high_large,19,2011-08-09,F,ford-motor-company,"2012 Ford Harley-Davidson F-150 Offers the Ultimate in Performance, Style with New Features, Class-Leading Power",5.22,3.67,53999.4,98.53
+reaction_high_large,20,2011-08-09,F,ford-motor-company,Two New V6 Engines Dominate Ford F-150 Sales,5.22,3.67,53999.4,98.53
+reaction_high_large,21,2015-12-10,BALL,ball-corporation,"Ball Introduces Two-piece, Lightweight Steel Aerosol Can",4.17,3.67,12748.4,37.229
+reaction_high_large,22,2025-10-01,ILMN,"illumina,-inc.",Illumina launches new business to accelerate technology and data-driven discovery,7.34,3.66,14596.9,74.958
+reaction_high_large,23,2026-06-26,LLY,eli-lilly-and-company,"Lilly launches ""The Memory Radio Station"" across Europe, inviting the public to visually reconstruct fading memories through GenAI",7.86,3.66,1030387.3,5670.436
+reaction_high_large,24,2026-08-03,BA,boeing,Somon Air Receives Its First Boeing 737 MAX Jet,6.6,3.65,165746.6,767.534
+reaction_high_large,25,2011-08-18,KMB,kimberly__clark-corporation,"Shape, Improved Fit and Protection Inspire Latest Poise Brand Innovation",3.74,3.64,36998.5,97.105
+reaction_low_large,1,2023-09-11,RTX,rtx,RTX begins fabrication of 1MW generator for Air Force Research Laboratory,-8.54,-6.81,128388.7,155.079
+reaction_low_large,2,2016-02-03,MDLZ,mondelēz-international,"belVita Introduces A New Way To Get Ahead, With A Fake British Accent",-7.08,-5.27,89430.4,130.717
+reaction_low_large,3,2025-04-09,DGX,quest-diagnostics,Quest Diagnostics Launches New AD-Detect™ Blood Test to Aid in Confirming Alzheimer's Disease,-7.84,-5.02,17734.3,30.666
+reaction_low_large,4,2017-02-16,MDLZ,mondelēz-international,New TEDDY Soft Bakes Help Inspire Playful Discovery at Snack Time,-4.7,-4.74,92035.6,103.416
+reaction_low_large,5,2020-12-02,CRM,salesforce,"Salesforce Introduces Service Cloud Workforce Engagement to Help Contact Centers Thrive in an All-Digital, Work-from-Anywhere World",-8.73,-4.67,274672.4,195.302
+reaction_low_large,6,2020-12-02,CRM,salesforce,Introducing Salesforce Hyperforce,-8.73,-4.67,274672.4,195.302
+reaction_low_large,7,2020-12-02,CRM,salesforce,Salesforce Introduces Einstein Automate: Increase the Speed of Work With End-to-End Intelligent Workflow Automation,-8.73,-4.67,274672.4,195.302
+reaction_low_large,8,2018-11-14,CAG,"conagra-brands,-inc.",EVOL® Foods Launches Line Of Functional Nutrition Bowls And Expands Its Popular Morning Lineup,-6.56,-4.67,17675.7,28.336
+reaction_low_large,9,2011-08-31,T,at&t-inc.,New HTC Jetstream™ Tablet Available Exclusively to AT&T Customers,-4.29,-4.63,251256.5,266.464
+reaction_low_large,10,2020-03-17,HON,honeywell,Honeywell Forge Analytics Platform To Help Business Aviation Operators Increase Efficiency And Cut Costs,-7.96,-4.61,119893.0,237.755
+reaction_low_large,11,2019-05-22,QCOM,"qualcomm-technologies,-inc.",Qualcomm and EE Bring 5G to the UK with the Launch of the First Commercial 5G Service,-10.55,-4.24,119036.7,350.657
+reaction_low_large,12,2026-06-11,PTC,ptc-inc.,"PTC Launches PTC Orbit, an AI-Powered As-Maintained System of Intelligence for Manufacturers",-14.06,-4.19,15138.2,60.414
+reaction_low_large,13,2020-03-18,AVTR,avantor,Avantor® Launches New Protein A Chromatography Resin - PROchievA - that Provides Supply Chain Flexibility and Improves Downstream Purification Performance for Monoclonal Antibodies (mAbs) Production,-12.32,-4.1,7132.9,25.634
+reaction_low_large,14,2018-05-15,TMO,thermo-fisher-scientific,New Two-In-One Instrument Simplifies Flow Data Control in Oil and Gas Operations,-3.14,-4.0,112153.6,106.38
+reaction_low_large,15,2015-07-16,BWA,borgwarner,BorgWarner Supplies Advanced Wet Friction Plate Technology for ZF's New 8- and 9-Speed Transmissions,-4.57,-3.87,16546.1,23.886
+reaction_low_large,16,2025-04-09,HSY,the-hershey-company,"Reese's Brand Did It Again - Meet Your New Favorite Snack, Reese's Filled Pretzels",-7.32,-3.8,32199.1,76.175
+reaction_low_large,17,2022-03-31,DELL,dell-technologies,NEW LATITUDE 5000 SERIES ARE DELL'S MOST SUSTAINABLE LAPTOPS YET*,-6.06,-3.78,45242.5,44.65
+reaction_low_large,18,2022-03-31,DELL,dell-technologies,DELL TECHNOLOGIES ELEVATES THE HYBRID WORK EXPERIENCE,-6.06,-3.78,45242.5,44.65
+reaction_low_large,19,2011-10-05,BNY,bny-mellon,BNY Mellon Shareowner Services Launches Mobile Proxy Voting Service,-4.72,-3.6,32667.8,53.46
+reaction_low_large,20,2013-01-29,WDC,hgst,HGST Launches The Industry's Highest Capacity 10K RPM Hard Drive,-5.59,-3.6,16178.8,31.428
+reaction_low_large,21,2018-09-05,SSNC,ss&c-tech,SS&C Launches Salentica Data Broker,-6.29,-3.54,18129.1,40.427
+reaction_low_large,22,2017-12-04,BDX,"bd-(becton,-dickinson-and-company)","BD Announces New Offerings to Help Customers Deliver Safer, Simpler and Smarter Medication Management",-3.15,-3.52,67773.5,76.4
+reaction_low_large,23,2019-10-22,CB,chubb,"Chubb Launches Enhanced TankSafe System, Enabling Brokers to Execute New Business Quotes, Renewal Transactions, and Mid-Term Policy Changes for Commercial Storage Tank Insurance",-2.8,-3.51,87496.1,87.992
+reaction_low_large,24,2020-11-24,EFX,equifax-inc.,Duplicate Applicant Risk Indicator from Equifax Offers Expanded Insights to State Agencies Making Social Service Benefit Determinations,-5.55,-3.45,26112.5,53.232
+reaction_low_large,25,2017-04-26,PG,pampers-uk,Pampers Celebrates the Launch of its Smallest Ever Nappy by Donating Three Million of Them to Premature Babies in the UK,-2.45,-3.4,302344.1,277.113

@@ -1,0 +1,52 @@
+# The public deployment of the explorer: mongo holding only the fe_* read
+# model, the web app, and Caddy terminating HTTP(S) in front of it. Started on
+# the server by sh/deploy.sh; the data arrives through sh/sync_data.sh.
+#
+# Only Caddy publishes ports. With no `model_runs` collection on this mongo the
+# web app's periodic refresh is a no-op, and with EXPLORER_LABELER unset the
+# app is read-only.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: fe/Dockerfile
+    image: prn-web
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: prn
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      # A domain name gets a certificate and HTTPS; `:80` is plain HTTP.
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  mongo_data:
+  caddy_data:

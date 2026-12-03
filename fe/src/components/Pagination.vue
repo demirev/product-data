@@ -24,8 +24,8 @@ const last = computed(() => Math.min(props.page * props.perPage, props.total))
 			<button class="button" type="button" :disabled="page <= 1" @click="emit('go', page - 1)">
 				Previous
 			</button>
-			<span class="small tabular">Page {{ formatNumber(page) }} of {{ formatNumber(pages) }}</span>
-			<button class="button" type="button" :disabled="page >= pages" @click="emit('go', page + 1)">
+			<span class="small">Page <strong class="tabular">{{ formatNumber(page) }}</strong> of <span class="tabular">{{ formatNumber(pages) }}</span></span>
+			<button class="button button--primary" type="button" :disabled="page >= pages" @click="emit('go', page + 1)">
 				Next
 			</button>
 		</div>
@@ -40,8 +40,6 @@ const last = computed(() => Math.min(props.page * props.perPage, props.total))
 	align-items: center;
 	justify-content: space-between;
 	margin-top: var(--space-5);
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border);
 }
 .pager p { margin: 0; }
 .pager__buttons {

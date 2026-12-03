@@ -4,11 +4,12 @@ pdf(NULL)
 
 # Over/under-representation of tech hubs in each technology wave, by years since the wave took off.
 #
-# A region's ratio is its share of a wave's companies over the share expected from other product releases: each
-# company counts as the region's share of the placed companies with a product release in the same calendar year
+# A company enters a wave in the month of its first product launch (launch-model positive) matching the wave's terms.
+# A region's ratio is its share of a wave's companies over the share expected from other product launches: each
+# company counts as the region's share of the placed companies with a product launch in the same calendar year
 # that does not match the wave's technology family (a series, its broad parent and narrower children, as in
-# build.py), since hubs' shares of these companies drift over the years. Year 0 is the first month of the wave's half-peak window in
-# 03-tech-waves/waves.txt. Regions are sets of GeoNames counties (admin2); New York City's own entry has none, so
+# build.py), since hubs' shares of these companies drift over the years. Year 0 is the first month of the wave's half-peak window
+# in the launch rows of 03-tech-waves/waves.txt. Regions are sets of GeoNames counties (admin2); New York City's own entry has none, so
 # it is listed by id, and Connecticut is coded by planning region.
 #
 # Outputs, per region:
@@ -53,14 +54,14 @@ regions <- list(
 geo <- fread("geo.csv", colClasses = c(geonameid = "character"))[!org_type %in% c("law_firm", "research_publisher", "stock_commentary")]
 us <- fread("../../data/geonames/cities500.txt", sep = "\t", quote = "", header = FALSE, select = c(1, 9, 11, 12),
 	col.names = c("geonameid", "cc", "admin1", "admin2"), colClasses = "character")[cc == "US"]
-firms <- fread(companies_file)[geo[, .(uploader_link, geonameid)], on = "uploader_link", nomatch = NULL]
+firms <- fread(companies_file)[first_launch_month != ""][geo[, .(uploader_link, geonameid)], on = "uploader_link", nomatch = NULL]
 releases <- fread(releases_file, colClasses = c(year = "character"))[geo[, .(uploader_link, geonameid)], on = "uploader_link", nomatch = NULL]
-# Sender-years whose product releases all match the family
+# Sender-years whose product launches all match the family
 releases[, full := n == n[family == "_total"], by = .(uploader_link, year)]
 firms[, fam := vapply(series, function(s) { while (s %in% names(parent)) s <- parent[[s]]; s }, "")]
-firms[, `:=`(month = pmax(first_month, "2010-01"), cal = substr(pmax(first_month, "2010-01"), 1, 4))]
+firms[, `:=`(month = pmax(first_launch_month, "2010-01"), cal = substr(pmax(first_launch_month, "2010-01"), 1, 4))]
 waves <- fread(text = grep("^ *[a-z_0-9]+ +(all|launch) ", readLines("../03-tech-waves/waves.txt"), value = TRUE),
-	header = FALSE, col.names = c("series", "group", "peak_month", "peak", "half_from", "half_to", "last", "matches"))[group == "all"]
+	header = FALSE, col.names = c("series", "group", "peak_month", "peak", "half_from", "half_to", "last", "matches"))[group == "launch"]
 firms[waves, rel := 12 * (as.integer(substr(month, 1, 4)) - as.integer(substr(i.half_from, 1, 4)))
 	+ as.integer(substr(month, 6, 7)) - as.integer(substr(i.half_from, 6, 7)), on = "series"]
 order <- waves[series %in% names(labels)][order(half_from)]
@@ -76,13 +77,13 @@ for (r in regions) {
 	ids <- c(us[paste(admin1, admin2, sep = ".") %in% r$counties, geonameid], r$ids)
 	firms[, inr := geonameid %in% ids]
 	releases[, inr := geonameid %in% ids]
-	# Per family and calendar year: the region's share of companies with a product release outside the family that year
+	# Per family and calendar year: the region's share of companies with a product launch outside the family that year
 	base <- CJ(fam = unique(firms$fam), cal = unique(releases$year))
 	base[releases[family == "_total", .(n = .N, n_r = sum(inr)), by = year], `:=`(n = i.n, n_r = i.n_r), on = .(cal = year)]
 	base[releases[family != "_total" & full, .(n = .N, n_r = sum(inr)), by = .(family, year)],
 		`:=`(n = n - i.n, n_r = n_r - i.n_r), on = .(fam = family, cal = year)]
 	firms[base, b := i.n_r / i.n, on = .(fam, cal)]
-	ylab <- paste0(r$name, "'s share of the wave's companies, relative to its share\nof companies with other product releases in the same years")
+	ylab <- paste0(r$name, "'s share of the wave's companies, relative to its share\nof companies with other product launches in the same years")
 
 	# Cumulative
 	d <- firms[series %in% names(labels), .(n = .N, n_r = sum(inr), x = sum(b)), by = .(series, month)]
@@ -154,7 +155,7 @@ ggplot(a, aes(years, ratio, colour = region, fill = region)) +
 	scale_colour_manual(values = c("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"), aesthetics = c("colour", "fill")) +
 	scale_y_continuous(trans = "log2", breaks = c(0.5, 2 / 3, 0.8, 1, 1.25, 1.5, 2), labels = function(x) paste0(signif(x, 2), "×")) +
 	scale_x_continuous(breaks = seq(-4, 10, 2)) +
-	labs(x = "Years since the wave took off", y = "Region's share of the average wave's companies, relative to\nits share of companies with other product releases, same years",
+	labs(x = "Years since the wave took off", y = "Region's share of the average wave's companies, relative to\nits share of companies with other product launches, same years",
 		colour = NULL, fill = NULL, title = "The average technology wave in six US hubs",
 		subtitle = "Average over 13 waves (see <region>.png and <region>_entrants.png); new entrants with 95% bands") +
 	theme_panels + theme(legend.position = "bottom")
@@ -169,6 +170,6 @@ ggplot(a[measure == "Cumulative share of the wave's companies" & years >= 0], ae
 	labs(x = "Years since the wave took off", y = "Actual / expected companies in the region",
 		colour = NULL, title = "The average technology wave in six US hubs",
 		subtitle = paste0("Region's share of the wave's companies so far, relative to its share of companies with other\n",
-			"product releases in the same years; average over 13 waves")) +
+			"product launches in the same years; average over 13 waves")) +
 	theme_minimal(base_size = 11) + theme(panel.grid.minor = element_blank(), plot.title.position = "plot", legend.position = "bottom")
 ggsave("hubs_cumulative.png", width = 9, height = 6, dpi = 150)

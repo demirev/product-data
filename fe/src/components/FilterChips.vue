@@ -35,7 +35,7 @@ const emit = defineEmits(['remove', 'clear'])
 			</li>
 		</ul>
 
-		<button v-if="chips.length" class="button chips__clear" type="button" @click="emit('clear')">
+		<button v-if="chips.length" class="linkish small" type="button" @click="emit('clear')">
 			Clear all
 		</button>
 	</div>
@@ -45,12 +45,12 @@ const emit = defineEmits(['remove', 'clear'])
 .chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--space-3);
+	gap: var(--space-2) var(--space-3);
 	align-items: center;
 	margin-bottom: var(--space-4);
 }
 .chips__count { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
-.chips__count strong { font-size: var(--text-md); color: var(--ink); }
+.chips__count strong { color: var(--ink); font-weight: 600; }
 
 .chips__list {
 	display: flex;
@@ -63,21 +63,17 @@ const emit = defineEmits(['remove', 'clear'])
 .chip {
 	display: inline-flex;
 	align-items: baseline;
-	gap: var(--space-2);
-	padding: 3px 9px;
+	gap: 6px;
+	padding: 2px var(--space-2);
 	border: 1px solid var(--border-strong);
-	border-radius: 999px;
+	border-radius: var(--radius);
 	background: var(--surface);
-	font-size: var(--text-sm);
+	font-family: var(--mono);
+	font-size: 12px;
 	cursor: pointer;
 }
 .chip:hover { background: var(--surface-sunk); }
-.chip__key {
-	font-size: var(--text-xs);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	color: var(--ink-muted);
-}
+.chip__key { color: var(--ink-muted); }
+.chip__key::after { content: ":"; }
 .chip__value { max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chips__clear { margin-left: auto; }
 </style>

@@ -1,0 +1,109 @@
+form,outcome,version,term,n,senders,b,se,t
+score,isolation_other,1 All launches,rel,156341,68802,-0.1001,0.01454,-6.889
+score,isolation_other,1 All launches,ai,156341,68802,0.259,0.01204,21.51
+score,isolation_other,2 + need cluster,rel,156341,68802,-0.09246,0.009016,-10.26
+score,isolation_other,2 + need cluster,ai,156341,68802,0.09007,0.01126,7.996
+score,isolation_other,3 + sender,rel,109841,22302,0.04902,0.01392,3.522
+score,isolation_other,3 + sender,ai,109841,22302,0.006444,0.01574,0.4094
+score,isolation_other,4 Age known,rel,68298,17566,-0.05545,0.01312,-4.228
+score,isolation_other,4 Age known,ai,68298,17566,0.1054,0.01806,5.837
+score,isolation_other,4 Age known,lage,68298,17566,-0.04304,0.01641,-2.623
+score,isolation_other,5 SEC filers,rel,11297,1683,0.06181,0.0201,3.075
+score,isolation_other,5 SEC filers,ai,11297,1683,0.02227,0.05161,0.4315
+score,isolation_other,5 SEC filers,lrev,11297,1683,-0.06022,0.01826,-3.299
+score,isolation_other,5 SEC filers,rd,11297,1683,0.005114,0.01231,0.4154
+score,isolation_other,"6 SEC filers, gross margin",rel,7646,1100,0.07151,0.02565,2.788
+score,isolation_other,"6 SEC filers, gross margin",ai,7646,1100,-0.02288,0.06794,-0.3367
+score,isolation_other,"6 SEC filers, gross margin",lrev,7646,1100,-0.0745,0.02187,-3.406
+score,isolation_other,"6 SEC filers, gross margin",rd,7646,1100,-0.009645,0.01379,-0.6993
+score,isolation_other,"6 SEC filers, gross margin",gross,7646,1100,0.04542,0.008994,5.05
+score,isolation,1 All launches,rel,156341,68802,-0.1361,0.01523,-8.937
+score,isolation,1 All launches,ai,156341,68802,0.2685,0.01189,22.58
+score,isolation,2 + need cluster,rel,156341,68802,-0.1279,0.00973,-13.15
+score,isolation,2 + need cluster,ai,156341,68802,0.09333,0.01127,8.278
+score,isolation,3 + sender,rel,109841,22302,-0.01048,0.01432,-0.7317
+score,isolation,3 + sender,ai,109841,22302,0.009158,0.01568,0.5839
+score,isolation,4 Age known,rel,68298,17566,-0.09121,0.01381,-6.605
+score,isolation,4 Age known,ai,68298,17566,0.1098,0.01811,6.064
+score,isolation,4 Age known,lage,68298,17566,-0.03703,0.01624,-2.28
+score,isolation,5 SEC filers,rel,11297,1683,0.01649,0.01933,0.853
+score,isolation,5 SEC filers,ai,11297,1683,0.02628,0.05159,0.5095
+score,isolation,5 SEC filers,lrev,11297,1683,-0.04916,0.01789,-2.748
+score,isolation,5 SEC filers,rd,11297,1683,0.005398,0.0121,0.4462
+score,isolation,"6 SEC filers, gross margin",rel,7646,1100,0.02069,0.02472,0.8373
+score,isolation,"6 SEC filers, gross margin",ai,7646,1100,-0.01281,0.06818,-0.1878
+score,isolation,"6 SEC filers, gross margin",lrev,7646,1100,-0.06716,0.02159,-3.111
+score,isolation,"6 SEC filers, gross margin",rd,7646,1100,-0.01081,0.01363,-0.7927
+score,isolation,"6 SEC filers, gross margin",gross,7646,1100,0.04597,0.008864,5.186
+score,differentiation,1 All launches,rel,150296,66412,-0.07717,0.008398,-9.189
+score,differentiation,1 All launches,ai,150296,66412,0.3433,0.01115,30.79
+score,differentiation,2 + need cluster,rel,150296,66412,-0.1102,0.008179,-13.47
+score,differentiation,2 + need cluster,ai,150296,66412,0.2902,0.01146,25.33
+score,differentiation,3 + sender,rel,105367,21483,-0.06946,0.01478,-4.698
+score,differentiation,3 + sender,ai,105367,21483,0.2492,0.01686,14.78
+score,differentiation,4 Age known,rel,65818,17124,-0.05672,0.01165,-4.869
+score,differentiation,4 Age known,ai,65818,17124,0.316,0.0185,17.08
+score,differentiation,4 Age known,lage,65818,17124,-0.04992,0.01451,-3.44
+score,differentiation,5 SEC filers,rel,10784,1642,-0.005077,0.01926,-0.2636
+score,differentiation,5 SEC filers,ai,10784,1642,0.3084,0.05516,5.59
+score,differentiation,5 SEC filers,lrev,10784,1642,-0.0113,0.01719,-0.6576
+score,differentiation,5 SEC filers,rd,10784,1642,0.01571,0.01026,1.532
+score,differentiation,"6 SEC filers, gross margin",rel,7288,1076,-0.02215,0.0241,-0.9191
+score,differentiation,"6 SEC filers, gross margin",ai,7288,1076,0.3239,0.06641,4.877
+score,differentiation,"6 SEC filers, gross margin",lrev,7288,1076,-0.032,0.02113,-1.515
+score,differentiation,"6 SEC filers, gross margin",rd,7288,1076,0.002982,0.0127,0.2349
+score,differentiation,"6 SEC filers, gross margin",gross,7288,1076,0.001218,0.00818,0.1489
+top,isolation_other,1 All launches,rel,156341,68802,-1.282,0.1968,-6.516
+top,isolation_other,1 All launches,ai,156341,68802,0.9489,0.3459,2.743
+top,isolation_other,2 + need cluster,rel,156341,68802,-1.257,0.1593,-7.895
+top,isolation_other,2 + need cluster,ai,156341,68802,-0.2785,0.3538,-0.7872
+top,isolation_other,3 + sender,rel,109841,22302,0.7857,0.4079,1.926
+top,isolation_other,3 + sender,ai,109841,22302,-0.4498,0.5534,-0.8129
+top,isolation_other,4 Age known,rel,68298,17566,-0.7155,0.2643,-2.707
+top,isolation_other,4 Age known,ai,68298,17566,0.1857,0.5478,0.3389
+top,isolation_other,4 Age known,lage,68298,17566,0.03111,0.3767,0.0826
+top,isolation_other,5 SEC filers,rel,11297,1683,0.7463,0.5666,1.317
+top,isolation_other,5 SEC filers,ai,11297,1683,1.675,1.661,1.008
+top,isolation_other,5 SEC filers,lrev,11297,1683,-0.9718,0.4993,-1.946
+top,isolation_other,5 SEC filers,rd,11297,1683,-0.09673,0.3339,-0.2897
+top,isolation_other,"6 SEC filers, gross margin",rel,7646,1100,0.6346,0.7435,0.8535
+top,isolation_other,"6 SEC filers, gross margin",ai,7646,1100,1.171,2.125,0.5511
+top,isolation_other,"6 SEC filers, gross margin",lrev,7646,1100,-0.7729,0.5863,-1.318
+top,isolation_other,"6 SEC filers, gross margin",rd,7646,1100,-0.316,0.3683,-0.858
+top,isolation_other,"6 SEC filers, gross margin",gross,7646,1100,0.4883,0.2108,2.316
+top,isolation,1 All launches,rel,156341,68802,-1.839,0.1685,-10.92
+top,isolation,1 All launches,ai,156341,68802,1.208,0.3434,3.519
+top,isolation,2 + need cluster,rel,156341,68802,-1.815,0.138,-13.15
+top,isolation,2 + need cluster,ai,156341,68802,-0.167,0.3508,-0.4761
+top,isolation,3 + sender,rel,109841,22302,-0.2468,0.4129,-0.5977
+top,isolation,3 + sender,ai,109841,22302,-0.2211,0.5513,-0.4011
+top,isolation,4 Age known,rel,68298,17566,-1.233,0.2291,-5.382
+top,isolation,4 Age known,ai,68298,17566,0.1173,0.5361,0.2187
+top,isolation,4 Age known,lage,68298,17566,0.03456,0.3564,0.09696
+top,isolation,5 SEC filers,rel,11297,1683,-0.1975,0.5162,-0.3827
+top,isolation,5 SEC filers,ai,11297,1683,1.548,1.626,0.9519
+top,isolation,5 SEC filers,lrev,11297,1683,-0.8323,0.4818,-1.728
+top,isolation,5 SEC filers,rd,11297,1683,-0.01458,0.3305,-0.04412
+top,isolation,"6 SEC filers, gross margin",rel,7646,1100,-0.3118,0.6825,-0.4568
+top,isolation,"6 SEC filers, gross margin",ai,7646,1100,1.501,2.156,0.6964
+top,isolation,"6 SEC filers, gross margin",lrev,7646,1100,-1.024,0.5711,-1.793
+top,isolation,"6 SEC filers, gross margin",rd,7646,1100,-0.3303,0.3573,-0.9246
+top,isolation,"6 SEC filers, gross margin",gross,7646,1100,0.5383,0.206,2.613
+top,differentiation,1 All launches,rel,150296,66412,-2.343,0.1513,-15.49
+top,differentiation,1 All launches,ai,150296,66412,4.72,0.3778,12.49
+top,differentiation,2 + need cluster,rel,150296,66412,-2.743,0.1653,-16.59
+top,differentiation,2 + need cluster,ai,150296,66412,3.937,0.4065,9.684
+top,differentiation,3 + sender,rel,105367,21483,-1.514,0.4519,-3.349
+top,differentiation,3 + sender,ai,105367,21483,4.005,0.6296,6.361
+top,differentiation,4 Age known,rel,65818,17124,-1.229,0.2426,-5.066
+top,differentiation,4 Age known,ai,65818,17124,4.469,0.6292,7.103
+top,differentiation,4 Age known,lage,65818,17124,-1.47,0.3273,-4.491
+top,differentiation,5 SEC filers,rel,10784,1642,0.4738,0.54,0.8774
+top,differentiation,5 SEC filers,ai,10784,1642,7.02,2.107,3.332
+top,differentiation,5 SEC filers,lrev,10784,1642,-0.7597,0.5357,-1.418
+top,differentiation,5 SEC filers,rd,10784,1642,0.09437,0.2955,0.3193
+top,differentiation,"6 SEC filers, gross margin",rel,7288,1076,0.2212,0.6798,0.3254
+top,differentiation,"6 SEC filers, gross margin",ai,7288,1076,8.278,2.75,3.01
+top,differentiation,"6 SEC filers, gross margin",lrev,7288,1076,-1.133,0.6593,-1.719
+top,differentiation,"6 SEC filers, gross margin",rd,7288,1076,0.009728,0.3579,0.02718
+top,differentiation,"6 SEC filers, gross margin",gross,7288,1076,0.2315,0.2355,0.9827
