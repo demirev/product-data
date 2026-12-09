@@ -40,11 +40,14 @@ MAP_TIMEOUT_MS = 10_000
 # same launch confidence.
 BASELINE_FILTERS = ("from", "to", "min_confidence")
 # Filters that pick a subset of those releases, against which a share means something.
-SUBSET_FILTERS = ("q", "kw", "wave", "category", "org_type", "company", "is_public", "ai", "place")
+SUBSET_FILTERS = ("q", "kw", "wave", "category", "org_type", "company", "is_public", "ai", "place", "lang")
 
 # `is_public` is three-valued and `unknown` is a real answer, so the three
 # states have to partition the set exactly: null and missing both mean unknown.
 PUBLIC_STATES = {"true": True, "false": False, "unknown": None}
+
+# The language a release is written in, from its extraction.
+LANGUAGES = {"en": "en", "other": {"$nin": ["en", None]}}
 
 
 class BadQuery(ValueError):
@@ -117,7 +120,7 @@ def release_filter(params):
 		# accented letters, so "dia" does not match inside "média".
 		terms = "|".join(r"\s+".join(re.escape(w) for w in k.split()) for k in keywords)
 		pattern = {"$regex": rf"(*UCP)(?<!\w)(?:{terms})(?!\w)", "$options": "i"}
-		found["$or"] = [{"title": pattern}, {"summary": pattern}]
+		found["$or"] = [{"title": pattern}, {"summary": pattern}, {"need.headline_en": pattern}]
 
 	waves = [w for w in params.getlist("wave") if w]
 	if any(w not in WAVE_LABELS for w in waves):
@@ -161,6 +164,10 @@ def release_filter(params):
 	minimum = _number(params, "min_confidence", float, low=0, high=1)
 	if minimum:
 		found["confidence"] = {"$gte": minimum}
+
+	lang = _one(params, "lang", LANGUAGES)
+	if lang:
+		found["lang"] = LANGUAGES[lang]
 
 	return found
 
@@ -334,7 +341,7 @@ RELEASE_CSV_COLUMNS = [
 	"dateline_city", "dateline_region", "launch_confidence", "is_ai", "ai_confidence",
 	"launch_model_version", "ai_model_version", "company_id", "users", "n_needs",
 	"need_1", "need_1_cluster", "need_2", "need_2_cluster", "need_3", "need_3_cluster",
-	"needs_version",
+	"needs_version", "language", "headline_en", "also_in",
 ]
 
 COMPANY_CSV_COLUMNS = [
@@ -362,8 +369,9 @@ def _cell(value):
 
 def release_csv_row(doc, versions, clusters):
 	"""`clusters` maps (need-map row, need position) to the need's cluster name.
-	`n_needs` is empty for a release not in the need map, 0 when the extraction
-	found no launch."""
+	`n_needs` is empty for a release with no extraction, 0 when the extraction
+	found no launch; a cluster is empty for a release not on the need map. `also_in`
+	lists the languages of the release's translations."""
 	need = doc.get("need") or {}
 	needs = need.get("needs") or []
 	return [_cell(v) for v in (
@@ -375,7 +383,8 @@ def release_csv_row(doc, versions, clusters):
 		need.get("users"), len(needs) if need else None,
 		*(v for k in range(3) for v in (
 			(needs[k], clusters.get((need["row"], k))) if k < len(needs) else (None, None))),
-		versions.get("needs"),
+		need.get("version"), doc.get("lang"), need.get("headline_en"),
+		";".join(t["lang"] or "" for t in doc.get("translations") or []),
 	)]
 
 

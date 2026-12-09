@@ -31,7 +31,7 @@ async function remove(item) {
 		<h2>Sender blacklist</h2>
 		<p class="small muted intro">
 			Releases from these senders are left out of products, companies and the overview,
-			whatever the launch model called them. The classifier still scores them and their labels
+			regardless of how the launch classifier scored them. The classifier still scores them and their labels
 			still train it. Removing a sender starts a refresh that brings its releases back.
 		</p>
 

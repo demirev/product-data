@@ -19,7 +19,7 @@ const SORTS = [
 
 const state = useQueryState({
 	q: 'one', kw: 'one', from: 'one', to: 'one', company: 'one', ai: 'one',
-	min_confidence: 'one', is_public: 'one', place: 'one', sort: 'one', page: 'one',
+	min_confidence: 'one', is_public: 'one', place: 'one', sort: 'one', page: 'one', lang: 'one',
 	category: 'list', org_type: 'list', wave: 'list',
 })
 const { filters, query, set, setSoon, toggle, clear } = state
@@ -48,6 +48,14 @@ const fields = computed(() => {
 		{
 			kind: 'multi', key: 'category', label: 'PRN category',
 			options: (values.categories || []).map((c) => ({ value: c, label: humanize(c) })),
+		},
+		{
+			kind: 'choice', key: 'lang', label: 'Language of the release',
+			options: [
+				{ value: null, label: 'Any' },
+				{ value: 'en', label: 'English' },
+				{ value: 'other', label: 'Other' },
+			],
 		},
 		{ kind: 'company', key: 'company', label: 'Company', placeholder: 'Search senders' },
 		...(hasAi.value ? [{ kind: 'bool', key: 'ai', label: 'Only releases shipping generative AI' }] : []),
@@ -86,6 +94,7 @@ const placeName = computed(() => {
 })
 
 const PUBLIC_LABELS = { true: 'Public', false: 'Private', unknown: 'Unknown' }
+const LANG_LABELS = { en: 'English', other: 'Other' }
 
 const chips = computed(() => {
 	const active = filters.value
@@ -107,6 +116,7 @@ const chips = computed(() => {
 		out.push({ id: `org:${type}`, label: 'Sender', value: humanize(type), patch: { org_type: active.org_type.filter((o) => o !== type) } })
 	}
 	if (active.ai) out.push({ id: 'ai', label: 'AI', value: 'Generative AI', patch: { ai: null } })
+	if (active.lang) out.push({ id: 'lang', label: 'Language', value: LANG_LABELS[active.lang], patch: { lang: null } })
 	if (active.min_confidence) {
 		out.push({
 			id: 'conf', label: 'Confidence',
@@ -173,7 +183,7 @@ const csvHref = computed(() => {
 					<strong>{{ relax.label.toLowerCase() }}</strong> filter&nbsp;<button class="linkish" type="button" @click="set(relax.patch)">({{ relax.value }})</button>.
 				</template>
 				<template v-else>
-					No product releases yet — the launch classifier has not written any positives.
+					No product releases yet. The launch classifier has not flagged any releases.
 				</template>
 			</p>
 

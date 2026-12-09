@@ -18,19 +18,25 @@ expressed in aggregation operators rather than done in Python for the same
 reason the join is: streaming 10^5 release bodies out to tidy them up and back
 again is the expensive half of a rebuild.
 
+Each release's product, users, description, needs and language come from
+`release_needs`, written by `py/needs.py`. A non-English release that translates
+another release is folded into it (`_fold_translations`).
+
 Three inputs come from outside the pipeline collections. `company_geo`, loaded by
 `import_geo.py`, places each sender at a city. `need_releases` and `need_map`,
-loaded by `import_needs.py`, are a snapshot of the need map: each release's
-extracted needs, and the need statements' positions and clusters. The
+loaded by `import_needs.py`, are a snapshot of the need map: each release's row
+on the map, and the need statements' positions and clusters. The
 technology-wave terms of `analysis/03-tech-waves/wave_terms.py` tag each English
 release with the waves it matches; the tags are kept per article in `fe_waves`,
 so a full rebuild looks them up rather than matching every release again.
 """
 import hashlib
 import os
+import re
 import sys
 import threading
 import time
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from pymongo import ASCENDING, DESCENDING, TEXT, ReplaceOne, UpdateOne
@@ -59,6 +65,18 @@ BODY_SCAN_CHARS = 3000
 CURSOR_OVERLAP = timedelta(minutes=1)
 
 TASKS = ("launch", "ai")
+
+# Bumped when the shape of `fe_releases` changes, which forces a full rebuild.
+SHAPE = 2
+
+# A translation is published within this many days of the release it translates.
+TRANSLATION_DAYS = timedelta(days=3)
+# Left out when comparing product names across languages.
+NAME_STOPWORDS = {
+	"a", "and", "con", "da", "das", "de", "del", "der", "des", "di", "die", "do", "du", "e", "el", "en",
+	"et", "for", "für", "in", "la", "las", "le", "les", "los", "mit", "o", "of", "para", "per", "pour",
+	"the", "und", "with", "y",
+}
 
 # Any edit to wave_terms.py, comments included, re-tags every release.
 WAVES_VERSION = hashlib.sha256(open(WAVE_TERMS, "rb").read()).hexdigest()[:12]
@@ -159,8 +177,17 @@ def release_pipeline(launch_version, ai_version, since, article_ids=None):
 		}},
 		{"$lookup": {"from": "fe_waves", "localField": "article_id", "foreignField": "_id", "as": "tags"}},
 		{"$lookup": {
+			"from": "release_needs", "localField": "article_id", "foreignField": "_id",
+			"pipeline": [{"$project": {"output": 1, "lang": 1, "version": {"$concat": ["$model", "/", "$prompt"]}}}],
+			"as": "extraction",
+		}},
+		{"$lookup": {
 			"from": "need_releases", "localField": "article_id", "foreignField": "_id",
-			"pipeline": [{"$project": {"_id": 0}}], "as": "need",
+			"pipeline": [{"$project": {"_id": 0, "row": 1}}], "as": "map",
+		}},
+		{"$lookup": {
+			"from": "fe_translations", "localField": "article_id", "foreignField": "of",
+			"pipeline": [{"$project": {"lang": 1, "url": 1}}], "as": "translations",
 		}},
 		{"$set": {"tags": {"$first": {"$filter": {
 			"input": "$tags", "cond": {"$eq": ["$$this.v", WAVES_VERSION]},
@@ -238,8 +265,26 @@ def release_pipeline(launch_version, ai_version, since, article_ids=None):
 			# Null until tagged under WAVES_VERSION; a non-English release gets [].
 			"waves": {"$ifNull": ["$tags.waves", None]},
 			"english": {"$ifNull": ["$tags.english", None]},
-			# {row, product, users, what_it_is, needs}; null for a release not in the need map.
-			"need": {"$ifNull": [{"$first": "$need"}, None]},
+			# {product, users, what_it_is, needs, headline_en, version, row}; null for a
+			# release with no extraction. `headline_en` is null for a release sent the
+			# English prompt, `row` for one not on the need map.
+			"need": {"$let": {"vars": {"x": {"$first": "$extraction"}}, "in": {"$cond": [
+				{"$eq": [{"$type": "$$x.output"}, "object"]},
+				{
+					"product": "$$x.output.product",
+					"users": "$$x.output.users",
+					"what_it_is": "$$x.output.what_it_is",
+					"needs": "$$x.output.needs",
+					"headline_en": {"$ifNull": ["$$x.output.headline_en", None]},
+					"version": "$$x.version",
+					"row": {"$ifNull": [{"$first": "$map.row"}, None]},
+				},
+				None,
+			]}}},
+			# ISO 639-1 code from the extraction; null for a release with no extraction.
+			"lang": {"$ifNull": [{"$first": "$extraction.lang"}, None]},
+			# [{_id, lang, url}] of the releases folded into this one as its translations.
+			"translations": "$translations",
 			"dedupe_key": {"$concat": [
 				{"$toLower": "$fe_title"}, "\u0000",
 				{"$ifNull": ["$article.uploader_link", ""]},
@@ -308,7 +353,9 @@ def ensure_indexes(db):
 	releases.create_index([("waves", ASCENDING)])
 	releases.create_index([("place.id", ASCENDING)])
 	releases.create_index([("need.row", ASCENDING)])
-	releases.create_index([("title", TEXT), ("summary", TEXT)], name="text")
+	releases.create_index([("lang", ASCENDING)])
+	releases.create_index([("title", TEXT), ("summary", TEXT), ("need.headline_en", TEXT)], name="text")
+	db["fe_translations"].create_index([("of", ASCENDING)])
 
 	companies = db["fe_companies"]
 	companies.create_index([("n_product_releases", DESCENDING)])
@@ -340,6 +387,52 @@ def _dedupe(db):
 	if stale:
 		db["fe_releases"].delete_many({"_id": {"$in": stale}})
 	return len(stale)
+
+
+def _fold_translations(db):
+	"""Fold translations into the release they translate; return the count folded.
+
+	A non-English release translates another release from the same sender, published
+	within TRANSLATION_DAYS, when their extracted product names share more than half
+	the words of the shorter name, NAME_STOPWORDS aside. Of the releases that translate
+	one another, the one kept is English if one is, else the earliest. The others
+	leave `fe_releases` for `fe_translations` ({_id, of, lang, url}), from which the
+	release pipeline lists them on the kept release as `translations`.
+	"""
+	senders = db["fe_releases"].distinct("company_id", {"lang": {"$nin": ["en", None]}})
+	by_sender = defaultdict(list)
+	for d in db["fe_releases"].find(
+			{"company_id": {"$in": senders}, "need": {"$ne": None}},
+			{"company_id": 1, "published_at": 1, "lang": 1, "url": 1, "need.product": 1}):
+		d["words"] = set(re.findall(r"\w+", (d["need"]["product"] or "").lower())) - NAME_STOPWORDS
+		by_sender[d["company_id"]].append(d)
+
+	of = {}
+	for releases in by_sender.values():
+		kept = []
+		for d in sorted(releases, key=lambda d: (d["lang"] != "en", d["published_at"], d["_id"])):
+			twin = d["lang"] != "en" and next((k for k in kept
+				if abs(k["published_at"] - d["published_at"]) <= TRANSLATION_DAYS and d["words"] and k["words"]
+				and len(d["words"] & k["words"]) > min(len(d["words"]), len(k["words"])) / 2), None)
+			if twin:
+				of[d["_id"]] = (twin, d)
+			else:
+				kept.append(d)
+	if not of:
+		return 0
+
+	translations = db["fe_translations"]
+	for i, (k, d) in of.items():
+		# A release kept before keeps its own translations with it when it is folded.
+		translations.update_many({"of": i}, {"$set": {"of": k["_id"]}})
+		translations.replace_one({"_id": i}, {"of": k["_id"], "lang": d["lang"], "url": d["url"]}, upsert=True)
+	db["fe_releases"].delete_many({"_id": {"$in": list(of)}})
+	keep = list({k["_id"] for k, _ in of.values()})
+	found = defaultdict(list)
+	for t in translations.find({"of": {"$in": keep}}):
+		found[t.pop("of")].append(t)
+	db["fe_releases"].bulk_write([UpdateOne({"_id": k}, {"$set": {"translations": found[k]}}) for k in keep], ordered=False)
+	return len(of)
 
 
 def _tag_waves(db, retag):
@@ -435,7 +528,7 @@ def refresh(force=False, wait=False):
 			(previous.get("launch") or {}).get("_id"),
 			(previous.get("ai") or {}).get("_id"),
 		)
-		full = force or served != known or previous.get("built_at") is None
+		full = force or served != known or previous.get("built_at") is None or previous.get("shape") != SHAPE
 
 		built_at = datetime.now(timezone.utc) - CURSOR_OVERLAP
 		blocked = sorted(db["sender_blacklist"].distinct("_id"))
@@ -443,6 +536,7 @@ def refresh(force=False, wait=False):
 			# The old version's positives are not this version's; start clean
 			# rather than merge one run's answers over another's.
 			db["fe_releases"].drop()
+			db["fe_translations"].drop()
 		ensure_indexes(db)
 
 		ai_version = ai["_id"] if ai else None
@@ -458,10 +552,18 @@ def refresh(force=False, wait=False):
 				launch["_id"], ai_version, None,
 				db["articles"].distinct("_id", {"uploader_link": {"$in": list(restored)}}),
 			), allowDiskUse=True)
+		# Releases whose extraction arrived after they were read, also older than the cursor.
+		waiting = [d["_id"] for d in db["fe_releases"].find({"need": None}, {"_id": 1})]
+		ready = [d["_id"] for d in db["release_needs"].find(
+			{"_id": {"$in": waiting}, "output": {"$exists": True}}, {"_id": 1})]
+		if ready:
+			db["predictions"].aggregate(
+				release_pipeline(launch["_id"], ai_version, None, ready), allowDiskUse=True)
 		# Re-read rather than `blocked`, so a sender blacklisted mid-build is out too.
 		db["fe_releases"].delete_many(
 			{"company_id": {"$in": db["sender_blacklist"].distinct("_id")}})
 		deduped = _dedupe(db)
+		folded = _fold_translations(db)
 		imported = (db["need_map"].find_one({}, {"imported_at": 1}) or {}).get("imported_at")
 		if imported and imported != (db["fe_need_map"].find_one({}, {"imported_at": 1}) or {}).get("imported_at"):
 			db["need_map"].aggregate([{"$out": "fe_need_map"}])
@@ -477,7 +579,7 @@ def refresh(force=False, wait=False):
 		# still seen as restored by the next refresh.
 		db["fe_meta"].replace_one(
 			{"_id": "meta"},
-			{**_meta(db, runs, built_at), "blacklist": blocked, "waves_version": WAVES_VERSION},
+			{**_meta(db, runs, built_at), "blacklist": blocked, "waves_version": WAVES_VERSION, "shape": SHAPE},
 			upsert=True)
 
 		return {
@@ -486,6 +588,8 @@ def refresh(force=False, wait=False):
 			"releases": db["fe_releases"].count_documents({}),
 			"companies": db["fe_companies"].count_documents({}),
 			"deduped": deduped,
+			"extracted_since_read": len(ready),
+			"translations_folded": folded,
 			"wave_tagged": tagged,
 			"launch_version": launch["_id"],
 			"ai_version": ai["_id"] if ai else None,
@@ -496,4 +600,17 @@ def refresh(force=False, wait=False):
 
 
 if __name__ == "__main__":
-	print(refresh(force="--force" in sys.argv))
+	if "--recount" in sys.argv:
+		# Rebuilds fe_companies and fe_meta from fe_releases alone, for a copy
+		# with no pipeline collections (sh/sync_data.sh): company details come
+		# from fe_companies itself.
+		db = get_db()
+		db["fe_releases"].aggregate([
+			{"$lookup": {**stage["$lookup"], "from": "fe_companies"}} if "$lookup" in stage else stage
+			for stage in COMPANY_PIPELINE
+		], allowDiskUse=True)
+		ensure_indexes(db)
+		meta = db["fe_meta"].find_one({"_id": "meta"})
+		db["fe_meta"].replace_one({"_id": "meta"}, {**meta, **_meta(db, meta, meta["built_at"])})
+	else:
+		print(refresh(force="--force" in sys.argv))

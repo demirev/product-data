@@ -127,7 +127,7 @@ const options = computed(() => ({
 		<div class="chart__canvas">
 			<div v-if="loading" class="skeleton chart__skeleton" />
 			<p v-else-if="!buckets.length" class="empty muted">
-				No releases to plot yet — the classifier has not produced any positives.
+				No product releases to plot yet.
 			</p>
 			<Line v-else :data="data" :options="options" aria-label="Line chart of product releases over time" />
 		</div>

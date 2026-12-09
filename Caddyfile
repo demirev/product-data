@@ -1,4 +1,9 @@
 {$SITE_ADDRESS} {
 	encode gzip
+	# Asks every crawler, search engines included, to stay out.
+	respond /robots.txt <<TXT
+		User-agent: *
+		Disallow: /
+		TXT 200
 	reverse_proxy web:8080
 }

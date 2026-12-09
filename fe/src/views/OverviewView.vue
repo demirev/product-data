@@ -52,7 +52,7 @@ const PERCENT = (value) =>
 		<section class="tiles" :class="{ 'tiles--three': !hasAi }" aria-label="Dataset at a glance">
 			<StatTile label="Product releases" :loading="loading"
 				:value="formatNumber(data?.n_releases)"
-				hint="Releases the launch classifier called relevant" />
+				hint="Releases the launch classifier flagged as product launches" />
 			<StatTile label="Companies" :loading="loading"
 				:value="formatNumber(data?.n_companies)"
 				hint="Senders with at least one product release" />
@@ -72,7 +72,7 @@ const PERCENT = (value) =>
 				caption="Top ten categories, with the remainder grouped."
 				:items="categories" :loading="loading" />
 			<BarChart title="Releases by sender type"
-				caption="Most senders are operating companies; the tail is the interesting part."
+				caption="Senders grouped by organisation type."
 				:items="orgTypes" :loading="loading" />
 		</div>
 
@@ -131,8 +131,8 @@ const PERCENT = (value) =>
 		<section class="panel provenance section">
 			<h2>Dataset provenance</h2>
 			<p class="small muted">
-				Every figure above is the output of these runs. Cite them alongside any slice
-				you export; a rerun changes the population, not just the counts.
+				The figures on this page come from the classifier runs below. Cite the run versions
+				with any data you export, since a new run can change which releases are included.
 			</p>
 			<div class="table__scroll">
 				<table>
@@ -159,7 +159,7 @@ const PERCENT = (value) =>
 								<td class="tabular">{{ PERCENT(run.metrics.eval_false_negative_rate) }}</td>
 							</template>
 							<td v-else class="muted" colspan="6">
-								No run served — nothing in this app is flagged on this axis.
+								No run is loaded for this classifier, so no release is flagged by it.
 							</td>
 						</tr>
 					</tbody>

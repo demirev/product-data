@@ -170,3 +170,6 @@ analysis/08-need-map/data.json
 analysis/08-need-map/hover/
 analysis/13-need-herding/flare.html
 fable/
+
+# Talk recordings
+tex/*.mp4

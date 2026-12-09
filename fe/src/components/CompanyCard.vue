@@ -17,7 +17,7 @@ const failed = ref(null)
 
 async function blacklist() {
 	const reason = window.prompt(
-		`Blacklist ${props.company.name}? All its releases leave the explorer.\nReason (optional):`, '')
+		`Blacklist ${props.company.name}? All of its releases will be removed from the explorer.\nReason (optional):`, '')
 	if (reason === null) return
 	saving.value = true
 	failed.value = null

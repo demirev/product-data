@@ -50,7 +50,7 @@ Every service reads `MONGO_URI` and `MONGO_DB`. Outside Compose they default to
 | `sec_tickers`, `sec_cik_lookup`, `gleif_lei`, `gleif_rr`, `gleif_isin`, `irs_bmf`, `ror` | staging for the bulk enrichment sources |
 | `sender_blacklist` | senders whose releases the explorer leaves out, keyed by `uploader_link` |
 | `release_needs` | per product release, a language model's extraction of its product, users, description, needs and language; written by `py/needs.py` |
-| `fe_releases`, `fe_companies`, `fe_meta` | the explorer's denormalized read model (a cache) |
+| `fe_releases`, `fe_companies`, `fe_meta`, `fe_translations` | the explorer's denormalized read model (a cache) |
 
 ## Scraping
 

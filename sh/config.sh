@@ -10,5 +10,8 @@ REMOTE_DIR=/opt/product-data
 # Space-separated domain names whose DNS points at the primary IP; Caddy fetches
 # a certificate for each. Empty serves plain HTTP on port 80.
 DOMAIN="analyzeproducts.com www.analyzeproducts.com"
+# Unless true, sh/sync_data.sh publishes only releases with an LLM-extracted
+# product name and description.
+SHOW_IF_NO_LLM_SUMMARY=false
 
 SSH_OPTS="-o StrictHostKeyChecking=accept-new"

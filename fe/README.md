@@ -66,11 +66,12 @@ ownership is unambiguous:
 
 | collection | one document per | notes |
 |---|---|---|
-| `fe_releases` | product release | title, summary, dateline, tickers, launch confidence, `is_ai`, the sender's `place`, the release's `waves`, its extracted `need`, plus the `company_*` fields the Products filters sort and filter on |
+| `fe_releases` | product release | title, summary, dateline, tickers, launch confidence, `is_ai`, the sender's `place`, the release's `waves`, its extracted `need`, its language `lang`, the `translations` folded into it, plus the `company_*` fields the Products filters sort and filter on |
 | `fe_companies` | company with ≥ 1 product release | the whole `companies` document plus `n_product_releases`, `n_ai_releases`, first/last product release, and a category mix |
 | `fe_meta` | — | the served runs and their metrics, the build stamp, and the facet values the filter panels need |
 | `fe_waves` | tagged article | the wave tags of one article under one version of the term lists |
 | `fe_need_map` | — | the need map: positions, releases and clusters of the need statements, as packed arrays |
+| `fe_translations` | folded translation | the release it translates (`of`), its language and URL |
 
 **They are a cache.** Derived entirely from `predictions`, `articles`,
 `companies` and `model_runs`; safe to drop at any moment; rebuilt by the next
@@ -164,6 +165,16 @@ every release, which takes about 8 minutes for 2 × 10⁵ releases. The web imag
 copies `wave_terms.py` to the same relative path, so it needs a rebuild to pick
 up an edit.
 
+### Extractions
+
+`need` and `lang` come from `release_needs`, which
+[`py/needs.py`](../py/needs.py) fills with a language model's reading of each
+release: `product`, `users`, `what_it_is` and `needs` (see
+`analysis/07-need-space/codebook.md`), and for a release not in English also
+`headline_en`, its headline in English. `need.version` is the extraction's model and
+prompt version, as `model/prompt`. A release whose extraction is written after the
+release was read into `fe_releases` is read again at the next refresh.
+
 ### The need map
 
 A snapshot of `analysis/08-need-map`. There, each release's needs are extracted by
@@ -174,16 +185,15 @@ embedded (`embed.py`), the statements are laid out in two dimensions by t-SNE
 [`py/api/import_needs.py`](../py/api/import_needs.py) loads `build.py`'s
 `data.json` and `points.py`'s `releases.parquet` into two input collections:
 
-- `need_releases`: per release, its row in the map and the extraction's
-  `product`, `users`, `what_it_is` and `needs`;
+- `need_releases`: per release, its row in the map (with the extraction's fields
+  as they were when the map was built);
 - `need_map`: one document holding, per need statement, its position, its
   release's row, its index in that release's needs and its cluster at each level,
   as packed arrays (about 5 MB), plus each level's cluster names and label
   positions and the snapshot's sources.
 
-The rebuild copies the release fields onto `fe_releases` as `need`, which the
-release cards show, and `need_map` onto `fe_need_map` when its `imported_at`
-changed. To refresh the snapshot, rerun the chain in `analysis/`, then:
+The rebuild copies each release's row onto `fe_releases` as `need.row`, and
+`need_map` onto `fe_need_map` when its `imported_at` changed. To refresh the snapshot, rerun the chain in `analysis/`, then:
 
 ```bash
 PYTHONPATH=py venv/bin/python py/api/import_needs.py
@@ -235,6 +245,17 @@ Near-duplicates whose headlines differ — PRN's multi-language variants append
 `USA - English USA - Deutsch …` to the headline — are *not* collapsed, because
 they are not the same string. Widening that would mean fuzzy matching, which is
 a pipeline concern rather than a serving one.
+
+### Translations
+
+PRN often carries one announcement in several languages, each its own article.
+A non-English release is folded into another release from the same sender
+published within three days when their extracted product names share more than
+half the words of the shorter name (common articles and conjunctions aside). Of a
+set of releases that translate one another, the English one is kept if there is
+one, else the earliest. The others leave `fe_releases` for `fe_translations`, and
+the kept release lists them in `translations` as `[{_id, lang, url}]`. Release
+cards link to them, and they count once.
 
 ### Indexes
 
@@ -340,8 +361,8 @@ the SPA shell.
 
 | parameter | values |
 |---|---|
-| `q` | full-text over title and summary |
-| `kw` | comma-separated keywords or phrases, at most 20; matches a release whose title or summary contains any of them as whole words, case-insensitively |
+| `q` | full-text over title, summary and English headline |
+| `kw` | comma-separated keywords or phrases, at most 20; matches a release whose title, summary or English headline contains any of them as whole words, case-insensitively |
 | `wave` | technology-wave series key (`cloud`, `genai`, …), repeatable; matches a release tagged with any of them |
 | `place` | GeoNames id of the sender's city |
 | `from`, `to` | ISO date or datetime on `published_at`; a bare date as `to` means the whole of that day |
@@ -351,6 +372,7 @@ the SPA shell.
 | `is_public` | `true` / `false` / `unknown` — the three partition the set exactly |
 | `ai` | `true` / `false`; neither matches an unscored release |
 | `min_confidence` | 0–1 |
+| `lang` | `en` / `other`: the language the release is written in; neither matches a release with no extraction |
 | `sort` | `-published_at` (default), `published_at`, `-confidence` |
 | `page`, `per_page` | `per_page` defaults to 24, maximum 200 |
 
@@ -396,15 +418,19 @@ commas, quotes and newlines round-trip.
 release_id, product, what_it_is, full_text_url, published_at, dateline_city,
 dateline_region, launch_confidence, is_ai, ai_confidence, launch_model_version,
 ai_model_version, company_id, users, n_needs, need_1, need_1_cluster, need_2,
-need_2_cluster, need_3, need_3_cluster, needs_version
+need_2_cluster, need_3, need_3_cluster, needs_version, language, headline_en,
+also_in
 ```
 
 `product`, `what_it_is`, `users` and `need_1`–`need_3` are the need extraction's
 fields (see `analysis/07-need-space/codebook.md`), most important need first.
-They are empty for a release outside the need map snapshot, and so is `n_needs`;
+They are empty for a release with no extraction, and so is `n_needs`;
 `n_needs` is 0 when the extraction found no launch in the release. Each
-`need_k_cluster` is the need's cluster at the finest level of the hierarchy.
-`needs_version` is the extraction run and prompt version, as `run/prompt`.
+`need_k_cluster` is the need's cluster at the finest level of the hierarchy, empty
+for a release not on the need map. `needs_version` is the extraction's model and
+prompt version, as `model/prompt`. `language` is the ISO 639-1 code of the
+release's language, `headline_en` its headline in English when it is not in
+English, and `also_in` the languages of its translations, separated by `;`.
 Company attributes join on `company_id` to `companies.csv`.
 
 `companies.csv`:

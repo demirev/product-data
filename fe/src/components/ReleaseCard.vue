@@ -13,6 +13,13 @@ const emit = defineEmits(['blacklisted'])
 // The need extraction's product and description, else the headline and lede.
 const extracted = computed(() => Boolean(props.release.need?.product))
 
+// English names of the languages on the card, by ISO 639-1 code.
+const DISPLAY = new Intl.DisplayNames(['en'], { type: 'language' })
+const languages = computed(() => Object.fromEntries(
+	[props.release.lang, ...(props.release.translations || []).map((t) => t.lang)].filter(Boolean).map((code) => {
+		try { return [code, DISPLAY.of(code)] } catch { return [code, code] }
+	})))
+
 const dateline = computed(() => {
 	const { city, region } = props.release.dateline || {}
 	return [city, region].filter(Boolean).join(', ')
@@ -64,7 +71,7 @@ async function mark(launchClass, select) {
 
 async function blacklist() {
 	const reason = window.prompt(
-		`Blacklist ${props.release.company_name}? All its releases leave the explorer.\nReason (optional):`, '')
+		`Blacklist ${props.release.company_name}? All of its releases will be removed from the explorer.\nReason (optional):`, '')
 	if (reason === null) return
 	saving.value = true
 	failed.value = null
@@ -87,7 +94,7 @@ async function blacklist() {
 
 		<h3 class="card__title" :class="{ 'card--fallback': !extracted }">
 			<a :href="release.url" target="_blank" rel="noopener noreferrer"
-				:title="extracted ? release.title : 'Headline; no product was extracted'">{{ extracted ? release.need.product : release.title }}</a>
+				:title="extracted ? (release.need.headline_en || release.title) : 'Headline; no product was extracted'">{{ extracted ? release.need.product : release.title }}</a>
 		</h3>
 
 		<RouterLink v-if="release.company_id" class="card__company small"
@@ -113,10 +120,18 @@ async function blacklist() {
 
 		<div class="card__tags">
 			<Badge v-if="release.category">{{ humanize(release.category) }}</Badge>
+			<Badge v-if="release.lang && release.lang !== 'en'" :title="`Written in ${languages[release.lang]}`">
+				{{ release.lang.toUpperCase() }}
+			</Badge>
 			<Badge v-if="release.is_ai" tone="ai">Generative AI</Badge>
 			<Badge v-for="ticker in release.tickers" :key="`${ticker.exchange}:${ticker.symbol}`">
 				{{ ticker.exchange }}:{{ ticker.symbol }}
 			</Badge>
+			<span v-if="release.translations?.length" class="card__also small">
+				Also in
+				<a v-for="t in release.translations" :key="t._id" :href="t.url" target="_blank" rel="noopener noreferrer"
+					:title="languages[t.lang]">{{ (t.lang || '?').toUpperCase() }}</a>
+			</span>
 		</div>
 
 		<div class="meter" role="img"
@@ -254,6 +269,9 @@ a.card__company:hover { text-decoration: underline; }
 	min-width: 0;
 	padding: var(--space-3) 0 var(--space-3) 14px;
 }
+
+.card__also { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-muted); }
+.card__also a { font-family: var(--mono); font-size: 11px; }
 
 .meter {
 	grid-area: meter;

@@ -146,7 +146,7 @@ const csvHref = computed(() => {
 					<strong>{{ relax.label.toLowerCase() }}</strong> filter&nbsp;<button class="linkish" type="button" @click="set(relax.patch)">({{ relax.value }})</button>.
 				</template>
 				<template v-else>
-					No companies yet — a company appears here once it has a product release.
+					No companies yet. A company appears here once it has a product release.
 				</template>
 			</p>
 

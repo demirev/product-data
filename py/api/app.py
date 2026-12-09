@@ -280,8 +280,6 @@ def get_releases_csv(request: Request):
 	clusters = {}
 	need_map = db["fe_need_map"].find_one({"_id": "current"})
 	if need_map:
-		source = need_map["source"]
-		versions["needs"] = "+".join(run.removesuffix(".jsonl") for run in source["runs"]) + "/" + source["prompt"]
 		finest = max(need_map["levels"], key=lambda level: level["k"])
 		names = [cluster[0] for cluster in finest["clusters"]]
 		clusters = {

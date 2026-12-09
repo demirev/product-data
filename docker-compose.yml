@@ -15,6 +15,8 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
+    # WiredTiger otherwise takes half of host RAM; the indexes (~3 GB) still fit.
+    command: ["--wiredTigerCacheSizeGB", "4"]
     ports:
       - "27017:27017"
     volumes:
