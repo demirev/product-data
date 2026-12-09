@@ -128,6 +128,30 @@ services:
       MONGO_DB: prn
     command: ["python", "py/company.py"]
 
+  # Extracts product, users, description and needs from each due product release
+  # with an OpenAI model into `release_needs`, through the Batch API: every hour
+  # it collects finished batches and submits newly due releases. Behind a profile
+  # because it spends API credit. Runs as the host user so the run files it
+  # appends to data/needs stay writable from the venv.
+  needs:
+    build: .
+    image: prn-pipeline
+    profiles: ["needs"]
+    restart: unless-stopped
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: prn
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./analysis/03-tech-waves/wave_terms.py:/app/analysis/03-tech-waves/wave_terms.py:ro
+      - ./analysis/07-need-space/codebook.md:/app/analysis/07-need-space/codebook.md:ro
+      - ./data/needs:/app/data/needs
+    command: ["sh", "-c", "while true; do python py/needs.py --batch --submit; sleep 3600; done"]
+
   # External enrichment. Resolves every rolled-up company against Wikidata, SEC,
   # GLEIF, RDAP, the IRS BMF and ROR, and stores what each returns in
   # `company_enrichment`; `company-facts --rollup` folds a subset onto

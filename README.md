@@ -127,6 +127,30 @@ Flags: `--classify`, `--task`, `--loop`, `--idle-sleep SECONDS`,
 `--batch-size`. The newest run is served unless `MODEL_VERSION` is set in
 `docker-compose.yml`.
 
+## Extract needs
+
+`py/needs.py` sends each product release (a positive of the newest `launch` run,
+scraped, dated, sender not blacklisted) to an OpenAI model and stores its
+product, users, description and needs in `release_needs`. A release is due until
+it has a document there. Every mode can be interrupted and rerun. Requires
+`OPENAI_API_KEY` in your shell or `.env`.
+
+The `needs` service runs `--batch --submit` every hour: it collects finished
+batches and submits every due release not already in a running batch.
+
+```bash
+docker compose --profile needs up -d needs                                             # continuous, Batch API
+docker compose logs -f needs
+docker compose --profile needs run --rm needs python py/needs.py                       # all due releases now, one call each
+docker compose --profile needs run --rm needs python py/needs.py ID ...                # only these article ids
+docker compose --profile needs run --rm needs python py/needs.py --batch               # collect only, submit nothing
+docker compose --profile needs run --rm needs python py/needs.py --import FILE ...     # load run files
+```
+
+`--chunk N` sets requests per batch (default 5000). Outputs are also appended to
+`data/needs/<prompt>/`; batch state is in `data/needs/batch/state.json`. Delete a
+release's `release_needs` document to retry it after an `error`.
+
 ## Browse
 
 ```bash

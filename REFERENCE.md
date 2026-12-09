@@ -29,6 +29,7 @@ launch-positives.
 | `ai-classifier` | | continuous | scores launch-positives with the `ai` model |
 | `enrich` | | continuous | resolves companies against external registries |
 | `web` | | continuous | explorer on `8080`; read-only unless `EXPLORER_LABELER` is set |
+| `needs` | `needs` | continuous | extracts product, users, description and needs of product releases into `release_needs` via the OpenAI Batch API |
 | `company-facts` | `company` | one-shot | back-fills per-release company facts, rebuilds `companies` |
 | `labeler` | `labeling` | on demand | labelling UI on `8000` |
 | `train`, `ai-train` | `training` | one-shot | fine-tune the `launch` / `ai` classifier |
@@ -48,6 +49,7 @@ Every service reads `MONGO_URI` and `MONGO_DB`. Outside Compose they default to
 | `company_enrichment` | raw per-source registry answers, keyed by `uploader_link` |
 | `sec_tickers`, `sec_cik_lookup`, `gleif_lei`, `gleif_rr`, `gleif_isin`, `irs_bmf`, `ror` | staging for the bulk enrichment sources |
 | `sender_blacklist` | senders whose releases the explorer leaves out, keyed by `uploader_link` |
+| `release_needs` | per product release, a language model's extraction of its product, users, description, needs and language; written by `py/needs.py` |
 | `fe_releases`, `fe_companies`, `fe_meta` | the explorer's denormalized read model (a cache) |
 
 ## Scraping
