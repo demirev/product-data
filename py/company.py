@@ -34,6 +34,7 @@ import argparse
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -43,8 +44,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from db import get_db, ensure_indexes
 
 
-FACTS_VERSION = "tier0-2"
-ROLLUP_VERSION = "tier1-1"
+FACTS_VERSION = "tier0-3"
+ROLLUP_VERSION = "tier1-2"
 
 
 # --- dateline ---------------------------------------------------------------
@@ -85,7 +86,8 @@ FWD_LOOKING = re.compile(
 # and "Persistent Systems" is not a research house.
 LITIGATION_VOCAB = re.compile(
 	r"class action|lead plaintiff|securities fraud|investors who purchased|"
-	r"shareholder rights|recover(?:ed)? (?:your )?losses|securities litigation|"
+	r"shareholder rights|recover(?:ed)? (?:your )?losses|"
+	r"securities litigation(?! reform)|"  # not the PSLRA named in issuers' safe harbours
 	r"investigation on behalf of (?:investors|shareholders)", re.I)
 REPORT_VOCAB = re.compile(
 	r"forecast period|\bCAGR\b|market size|vendor analysis|research report|"
@@ -151,15 +153,45 @@ NON_COMPANY_DOMAINS = {
 	"github.com", "blogspot.com", "zoom.us", "eventbrite.com", "hubspot.com", "wordpress.com",
 }
 
-LEGAL_SUFFIX = re.compile(
-	r"\b(inc|incorporated|corp|corporation|co|company|llc|llp|lp|ltd|limited|plc|"
-	r"holdings?|group|sa|nv|bv|ag|gmbh|ab|as|oyj|spa|srl|pte|bhd|kk|kg|pty)\b\.?")
+# Legal forms as `norm_name` spells them once runs of single letters are joined
+# ("S.p.A." -> "spa", "A/S" and "A S" -> "as"). Multi-word forms come before their parts.
+LEGAL_FORMS = (
+	r"kabushiki kaisha|yugen kaisha|godo kaisha|sa de cv|sab de cv|sapi de cv|s de rl de cv|"
+	r"s de rl|sp zoo|sdn bhd|anonim sirketi|limited sirketi|ltd sti|gesellschaft mbh|"
+	r"limited liability company|limited partnership|public limited company|"
+	r"public company limited|private limited|private ltd|"
+	r"an? [a-z]+(?: [a-z]+)? (?:corporation|company)|"
+	r"inc|incorporated|corp|corporation|co|company|companies|llc|llp|lllp|lp|ltd|limited|plc|"
+	r"pllc|pc|lc|ulc|ltee|holdings?|group|gmbh|mbh|ag|aktiengesellschaft|kg|kgaa|ohg|ug|ev|se|"
+	r"sa|sas|sasu|sarl|eurl|snc|nv|bv|bvba|cvba|vof|spa|srl|srls|scarl|sl|slu|sau|ab|abp|"
+	r"aktiebolag|aktiebolaget|publ|as|asa|aps|oy|oyj|hf|ehf|kk|pte|pty|pvt|bhd|tbk|pcl|sro|"
+	r"kft|zrt|nyrt|doo|ltda|lda|uab|sia|jsc|pjsc|na")
+# Forms that lead the name ("Kabushiki Kaisha Toshiba", "PJSC Gazprom"), and the article.
+LEGAL_LEAD = re.compile(
+	r"^(?:(?:the|kabushiki kaisha|yugen kaisha|godo kaisha|aktiebolaget|"
+	r"(?:public |open |closed )?joint stock company|limited liability company|"
+	r"ob\w+ s ogranichenn\w+ otvetstvenn\w+|pjsc|ojsc|cjsc|jsc|ooo|zao|oao|pao|uab) )+")
+# Letters NFKD does not decompose into a base letter and an accent.
+LETTERS = str.maketrans({"ø": "o", "ł": "l", "đ": "d", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe"})
+# A trailing run of legal forms; the lookbehind keeps the first word.
+LEGAL_TRAIL = re.compile(r"(?<=\S)(?: (?:" + LEGAL_FORMS + r"))+$")
 
 
 def norm_name(s):
-	s = re.sub(r"[^a-z0-9 ]", " ", (s or "").lower())
-	s = LEGAL_SUFFIX.sub(" ", s)
-	return re.sub(r"\s+", " ", s).strip()
+	"""Lowercase ASCII key for a name: accents folded; trademark signs, "&", the
+	word "and" and a possessive's apostrophe dropped ("Children's" -> "childrens",
+	"O'Reilly" -> "o reilly"); other punctuation a space; runs of single letters
+	joined ("S.A." and "S A" -> "sa"). Then a leading article or legal form and a
+	trailing run of legal forms are removed. The first remaining word is never
+	removed, so a name made only of legal words keeps one ("The Company" ->
+	"company", "X Corp." -> "x")."""
+	s = re.sub(r"[\u2122\u2120\u00ae\u00a9]", " ", s or "").replace("\u2019", "'")  # NFKD spells the TM sign "TM"
+	s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+	s = s.lower().translate(LETTERS)
+	s = re.sub(r"'+(?=s\b)", "", s)
+	s = " ".join(w for w in re.sub(r"[^a-z0-9]", " ", s).split() if w != "and")
+	s = re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", s)
+	return LEGAL_TRAIL.sub("", LEGAL_LEAD.sub("", s))
 
 
 # --- location normalisation -------------------------------------------------
@@ -400,7 +432,10 @@ def classify_org_type(company):
 		return "law_firm", "litigation_vocab", "high"
 	if company.get("report_vocab_share", 0) >= 0.5:
 		return "research_publisher", "report_vocab", "high"
-	if company.get("tickers_mentioned_distinct", 0) >= 5 and ticker_share < 0.1:
+	# At least one new symbol per ten releases: a large issuer also accumulates
+	# its partners' and customers' tickers, at a far lower rate.
+	if (company.get("tickers_mentioned_distinct", 0) >= max(5, company["n_releases"] / 10)
+			and ticker_share < 0.1):
 		return "stock_commentary", "third_party_tickers", "medium"
 	if domain.endswith(".org") and NONPROFIT_ABOUT.search(about):
 		return "nonprofit", "domain_and_about", "medium"
@@ -492,25 +527,43 @@ WIKIDATA_ORG_TYPES = {"Q3918": "academic", "Q189004": "academic", "Q875538": "ac
                       "Q163740": "nonprofit", "Q157031": "nonprofit",
                       "Q327333": "government", "Q2085381": "academic",
                       "Q31855": "academic", "Q16917": "operating_company"}
+# Wikidata P31 values that say "business": business, company, enterprise, public,
+# privately held and subsidiary company, corporation, bank, software and
+# technology company.
+WIKIDATA_BUSINESS = {"Q4830453", "Q783794", "Q6881511", "Q891723", "Q1589009", "Q658255",
+                     "Q167037", "Q22687", "Q1058914", "Q18388277"}
 
 
-def external_org_type(enrichment):
+def external_org_type(enrichment, company):
 	"""(org_type, method, confidence) from the registries, or None.
 
 	Only the *positive* identifications are here. Nothing external says "this is
 	a law firm trawling for plaintiffs" or "this is a market-research publisher",
-	which are the classifications that matter most for this corpus — those stay
-	behavioural, and `enrichment_fields` only lets an external answer through
-	when the heuristic fell back to its default.
+	which are the classifications that matter most for this corpus; those stay
+	behavioural. The first three answers say the sender is itself a company:
+	SEC lists a ticker for the filer it matched, ROR files the match as a
+	company, or Wikidata's P31 is a business, and that record's name contains
+	the sender's or the reverse. The name test keeps out records reached
+	through a domain that is not the sender's own (a customer's, or a
+	regulator's the releases cite).
 	"""
+	own = f" {company['name_norm']} "
 	ror = enrichment.get("ror") or {}
+	facts = (enrichment.get("wikidata") or {}).get("facts") or {}
+	for other, method in (
+			(((enrichment.get("sec") or {}).get("tickers_exchange") or {}).get("name"), "sec_listed"),
+			(ror.get("name") if "company" in (ror.get("types") or []) else None, "ror_company"),
+			(facts.get("label") if WIKIDATA_BUSINESS & set(facts.get("instance_of_qids") or []) else None,
+			 "wikidata_business")):
+		other = f" {norm_name(other)} "
+		if other.strip() and (other in own or own in other):
+			return "operating_company", method, "high"
 	if ror.get("matched"):
 		for kind in ror.get("types") or []:
 			if kind in ROR_ORG_TYPES:
 				return ROR_ORG_TYPES[kind], "ror_type", "high"
 	if (enrichment.get("irs") or {}).get("matched"):
 		return "nonprofit", "irs_bmf", "high"
-	facts = (enrichment.get("wikidata") or {}).get("facts") or {}
 	for qid in facts.get("instance_of_qids") or []:
 		if qid in WIKIDATA_ORG_TYPES:
 			return WIKIDATA_ORG_TYPES[qid], "wikidata_p31", "medium"
@@ -681,12 +734,15 @@ def enrichment_fields(enrichment, company):
 
 	out.update(external_public(enrichment, company, out))
 
-	external = external_org_type(enrichment)
-	# Only when the heuristic fell back to its default. `law_firm`,
-	# `research_publisher` and `stock_commentary` are read off behaviour and are
-	# the whole point of the classification — a registry calling Pomerantz an
-	# "operating company" is true and useless.
-	if external and company.get("org_type") == "operating_company":
+	external = external_org_type(enrichment, company)
+	# A registry's type replaces the heuristic's default. Evidence that the sender
+	# is itself a company (`sec_listed`, `ror_company`) replaces any heuristic
+	# class: an issuer's own releases can carry market-size language, partners'
+	# tickers or a cited .gov site. Other registry claims leave `law_firm`,
+	# `research_publisher` and `stock_commentary` standing, since they are read
+	# off behaviour.
+	if external and (company.get("org_type") == "operating_company"
+			or external[1] in ("sec_listed", "ror_company")):
 		out["org_type"], out["org_type_method"], out["org_type_confidence"] = external
 	return out
 

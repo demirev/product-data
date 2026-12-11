@@ -57,18 +57,18 @@ from db import get_db, ensure_indexes
 from company import clean_domain, norm_name, to_int, us_state
 
 
-ENRICHMENT_VERSION = "tier1-1"
+ENRICHMENT_VERSION = "tier1-2"
 
 # One version per source, bumped independently: a change to the Form D parser
 # should re-resolve SEC without re-crawling 69k RDAP records. This is the only
 # thing that makes a company due again once a source has answered.
 RESOLVER_VERSIONS = {
 	"wikidata": "wd-2",
-	"sec": "sec-2",
-	"gleif": "gleif-2",
+	"sec": "sec-3",
+	"gleif": "gleif-3",
 	"rdap": "rdap-1",
-	"irs": "irs-1",
-	"ror": "ror-1",
+	"irs": "irs-2",
+	"ror": "ror-2",
 }
 SOURCES = tuple(RESOLVER_VERSIONS)
 
@@ -1109,27 +1109,16 @@ def resolve_gleif(company, wikidata, sec):
 	if not key:
 		return {"matched": False, "reason": "no_key"}
 
-	# Two entities of the same name in the same country is exactly the case we
-	# cannot resolve, so it is recorded as ambiguous rather than guessed at.
+	# A name alone is not enough: a unique worldwide hit is usually a same-named
+	# entity in another country. Two entities of the same name in the same
+	# country are recorded as ambiguous rather than guessed at.
 	country = gleif_country(company, wikidata, sec)
-	if country:
-		hits = list(db["gleif_lei"].find({"name_norm": key, "country": country}).limit(3))
-		if len(hits) == 1:
-			return gleif_block(hits[0], "name_country", "medium")
-		if hits:
-			return {"matched": False, "reason": "name_country_ambiguous",
-			        "n_candidates": len(hits)}
-
-	# No country to cut by — which is the common case, since most senders are in
-	# no registry and print no region in their dateline. The block widens to all
-	# 3.4M entities worldwide, and is still only accepted when exactly one comes
-	# back. Widening this way trades recall for nothing: a same-named entity in
-	# another country makes the block ambiguous and the match is refused, so it
-	# can lose a match but not invent one.
-	hits = list(db["gleif_lei"].find({"name_norm": key}).limit(3))
+	if not country:
+		return {"matched": False, "reason": "no_country"}
+	hits = list(db["gleif_lei"].find({"name_norm": key, "country": country}).limit(3))
 	if len(hits) == 1:
-		return gleif_block(hits[0], "name" if not country else "name_any_country", "low")
-	return {"matched": False, "reason": "name_ambiguous" if hits else "name_no_match",
+		return gleif_block(hits[0], "name_country", "medium")
+	return {"matched": False, "reason": "name_country_ambiguous" if hits else "name_no_match",
 	        "n_candidates": len(hits)}
 
 
@@ -1241,6 +1230,9 @@ def resolve_irs(company, sec):
 		record = db["irs_bmf"].find_one({"_id": re.sub(r"\D", "", ein).zfill(9)})
 		if record:
 			return irs_block(record, "sec_ein", "high")
+		# A filer whose own EIN is not in the BMF is not tax-exempt, so a
+		# same-named organisation there is someone else (Apple, APPLE GROUP INC).
+		return {"matched": False, "reason": "sec_ein_not_exempt"}
 
 	key = company.get("name_norm") or norm_name(company.get("name"))
 	if not key:

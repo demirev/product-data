@@ -157,7 +157,7 @@ extractor change re-does exactly the stale ones.
 | `about` | `{subject, text}` of the "About X" paragraph |
 | `tickers` | `[{exchange, symbol, near_name}]` |
 | `fwd_looking` | safe-harbour boilerplate present |
-| `litigation_vocab` | securities-litigation vocabulary present |
+| `litigation_vocab` | securities-litigation vocabulary present; the Private Securities Litigation Reform Act named in safe-harbour boilerplate does not count |
 | `report_vocab` | market-research-report vocabulary present |
 
 ### The `companies` collection
@@ -188,13 +188,27 @@ share per company:
 | `.edu` domain, or `University`/`College` in the name | `academic` | high |
 | `litigation_vocab_share >= 0.5` | `law_firm` | high |
 | `report_vocab_share >= 0.5` | `research_publisher` | high |
-| >=5 distinct tickers, modal share <10% | `stock_commentary` | medium |
+| distinct tickers >= max(5, `n_releases` / 10), modal share <10% | `stock_commentary` | medium |
 | `.org` domain and non-profit wording in the About | `nonprofit` | medium |
 | otherwise | `operating_company` | low |
 
 `law_firm`, `research_publisher` and `stock_commentary` senders write about other
 companies and do not launch products, so they are usable as a filter on the
-launch model's input or output.
+launch model's input or output. Registry evidence that a sender is itself a
+company replaces any of these classes (see
+[Fields folded onto `companies`](#fields-folded-onto-companies)).
+
+`name_norm` is the sender's name as `norm_name` keys it, the key every name match
+against a registry uses. The name is folded to lowercase ASCII (accents folded,
+trademark signs, `&`, the word `and` and a possessive's apostrophe dropped),
+other punctuation becomes a space, and runs of single letters are joined
+(`S.p.A.` → `spa`, `A/S` and EDGAR's `A S` → `as`, `U.S.` → `us`). A leading
+article or legal form (`The`, `Kabushiki Kaisha`, `PJSC`, `Joint Stock Company`)
+and a trailing run of legal forms
+(`Inc.`, `Co., Ltd.`, `GmbH & Co. KG`, `S.A. de C.V.`, `Oy`, `Ltda`, `Holdings`,
+`Group`, `, a Delaware corporation`) are removed; legal words elsewhere in the
+name stay. The first remaining word is never removed, so a name made only of
+legal words keeps one (`The Company` → `company`) and `X Corp.` gives `x`.
 
 Example document (heuristic fields):
 
@@ -286,8 +300,8 @@ Wikidata runs first because one match supplies P5531 (CIK), P1278 (LEI) and P946
 |---|---|---|---|
 | Wikidata | `exturlusage(domain)`, verified against P856 | | |
 | SEC | Wikidata P5531 | ticker **and** filer name | `name_norm` in cik-lookup |
-| GLEIF | Wikidata P1278 | `name_norm` + country | `name_norm` worldwide |
-| IRS | EIN from SEC submissions | `name_norm` + state | `name_norm` nationwide |
+| GLEIF | Wikidata P1278 | `name_norm` + country | |
+| IRS | EIN from SEC submissions | `name_norm` + state | `name_norm` nationwide, unless SEC gave an EIN the BMF lacks |
 | ROR | Wikidata QID | domain | `name_norm` (aliases included) |
 | RDAP | domain | | |
 
@@ -335,9 +349,21 @@ External evidence overrides the heuristic `is_public` as follows:
 | otherwise | the heuristic's answer | |
 
 The GLEIF rule is withheld when the heuristic found a concentrated self-ticker.
-An external `org_type` is applied only when the heuristic fell back to its
-`operating_company` default, so the behavioural classes (`law_firm`,
-`research_publisher`, `stock_commentary`) always stand.
+The registries supply an `org_type` as follows, first match wins:
+
+| rule | `org_type` | method | replaces |
+|---|---|---|---|
+| SEC lists a ticker for the matched filer, and the filer's name contains the sender's (or the reverse) | `operating_company` | `sec_listed` | any heuristic class |
+| ROR files the match as a `company`, same name test | `operating_company` | `ror_company` | any heuristic class |
+| Wikidata P31 is a business (company, enterprise, public company, ...), same name test with its label | `operating_company` | `wikidata_business` | the default only |
+| ROR type `education` / `government` / `nonprofit` / `healthcare` | `academic` / `government` / `nonprofit` / `operating_company` | `ror_type` | the default only |
+| an IRS BMF match | `nonprofit` | `irs_bmf` | the default only |
+| Wikidata P31 (university, non-profit, government agency, ...) | as mapped | `wikidata_p31` | the default only |
+
+The name test in the first three rows keeps out records reached through a domain
+that is not the sender's own, such as a customer's or a regulator's cited in the
+releases. The behavioural classes stand against every registry claim except the
+first two rows; Wikidata calls some research publishers businesses too.
 
 `python py/company.py --rollup --no-enrichment` rebuilds the heuristic-only
 documents, which makes every override reversible and measurable.
@@ -375,8 +401,8 @@ Example document (enrichment fields):
   are missed, because name blocks match exactly.
 - ROR lags renames, so an institution filed under a former name and domain is
   missed by ROR even when another source finds it.
-- GLEIF and IRS name blocks are cut by country or state where one is known, and
-  fewer than half of datelines name one.
+- GLEIF matches a name only within a known country, and fewer than half of
+  datelines name one. IRS name blocks are cut by state where one is known.
 
 ## Labelling
 

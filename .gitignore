@@ -164,6 +164,7 @@ analysis/04-wave-map/geo.csv
 analysis/06-ai-launchers/firm_months_*.csv.gz
 analysis/07-need-space/emb/
 analysis/**/*.parquet
+patents/data/
 analysis/03-tech-waves/extra/
 analysis/08-need-map/map.html
 analysis/08-need-map/data.json
